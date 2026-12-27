@@ -1,0 +1,32 @@
+{
+  "name": "blindaward",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BlindAward \u2014 multi-criteria confidential procurement awards for AI agents (Zama FHE, BSC testnet)",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "build:frontend": "vite build",
+    "dev:frontend": "vite",
+    "deploy:testnet": "node scripts/deploy.mjs",
+    "e2e:testnet": "node scripts/e2e-testnet.mjs",
+    "mcp": "node mcp/server.mjs"
+  },
+  "dependencies": {
+    "@fhevm/hardhat-plugin-v3": "0.14.2",
+    "@fhevm/sdk": "0.14.10",
+    "@fhevm/solidity": "0.14.9",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
+    "@types/mocha": "10.0.10",
+    "@zama-fhe/sdk": "3.10.0",
+    "chai": "5.3.3",
+    "ethers": "6.18.0",
+    "hardhat": "3.25.0",
+    "typescript": "5.9.3",
+    "viem": "2.55.19",
+    "vite": "7.3.0",
+    "zod": "4.3.5"
+  }
+}
