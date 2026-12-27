@@ -110,10 +110,20 @@ three score terms share a comparable scale.
 - ✅ Frontend builds; MCP server implemented. Security audit + fixes applied
   before any testnet execution (window sanity, late-delivery revert, CEI
   withdraw, frontend chain-97 signing guard, single-role MCP key loading).
-- ⏳ BSC testnet deployment + E2E evidence: pending tBNB for the deployer
-  wallet (official web faucet requires a mainnet BNB balance; requesting via
-  BNB Chain's official Discord/Telegram route instead). `deployment.json` /
-  `e2e-evidence.json` will carry the proof; nothing here claims testnet
-  success before those files exist.
+- ✅ **Live on BSC testnet (chain 97)** — BlindAward
+  [`0x63D189d0144C36d6c18CBe8aADC58aa00E090D85`](https://testnet.bscscan.com/address/0x63D189d0144C36d6c18CBe8aADC58aa00E090D85),
+  deploy tx
+  [`0x0b8575…a028a`](https://testnet.bscscan.com/tx/0x0b8575f2027c7558c4dfbc153e76cbaf41aac9f9b31cc54ae1180682df5a028a)
+  (block 150872184). Full multi-wallet E2E with real Zama FHE passed every
+  hard assertion on 27 Dec 2026 (`deployment.json` + `e2e-evidence.json`):
+  encrypted mandate 5000 / cap 1000 → tender (weights 10/10/80) → 3 encrypted
+  quotes (800/10d, 900/5d, 1200 over-cap) → homomorphic award → public
+  decrypt of winner index only (1) + KMS-proof finalize → delivery →
+  settlement of exactly 900 cUSDCMock to the winner, mandate remaining 4100
+  (unused cap refunded), winner reputation 50→60, owner blocked from
+  decrypting the losing quote, auditor blocked before grant and able to
+  decrypt the cap (1000) after the owner's grant. All 24 testnet transactions
+  (deploy, role funding, mint/wrap, mandate, tender, quotes, award, settle,
+  grant) verified `status 0x1` on-chain; total gas cost ≈0.0011 tBNB.
 
 Built for the BNB Chain Privacy Hackathon — Zama track (confidential onchain finance).
