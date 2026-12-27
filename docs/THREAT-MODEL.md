@@ -100,8 +100,39 @@ cannot fully re-verify the award scoring.
 - **Reputation Sybil**: a vendor can abandon a bad reputation by using a fresh
   address (starts at 50). Identity/staking is out of scope for the prototype.
 
+## Additional known gaps (final audit, still true in v2)
+- **No upper bounds on windows**: quote/delivery/dispute windows have
+  minimums but no maximums, so a compromised agent can reserve cap for
+  years-long windows or set a delivery window too short to ever deliver.
+  Revoking the mandate does not cancel already-open tenders.
+- **Agent self-dealing**: nothing stops the agent (or owner) also being a
+  vendor, directly or via Sybil addresses; there is no tender-count or
+  velocity limit, so the agent can drain the mandate total to a colluding
+  vendor in per-tender-cap-sized tenders, including all-zero weights
+  (first eligible quote wins) — bounded only by the mandate total.
+- **Degenerate inputs accepted**: zero-price / zero-day quotes and
+  all-zero weights are valid; reputation is read at award time, so a
+  settlement landing between quote and award changes scores.
+- **Silent partial transfer**: settlement/withdraw ignore the token's
+  returned `transferred` amount. If the token ever transfers less than
+  requested (insufficient balance semantics, denylist/pause), the tender
+  still settles and the winner is underpaid with no retry path.
+  `createMandate` does use the actual transferred amount, so phantom
+  budget is not possible.
+- **Finalize/refund races**: `finalizeWinner` can be repeated while the
+  tender stays Awarded (idempotent; same winner), and after the delivery
+  deadline the owner can refund an Awarded tender whose winner was never
+  finalized — a slow finalizer loses the job. `completedJobs` and
+  `reputationInitialized` are public per address, so business volume is
+  visible even though reputation values are encrypted.
+- **Grant target is unrestricted**: the owner may grant auditor access to
+  any address, including themselves (the only way an owner can read the
+  agent's weights) — or, by mistake, to the agent/vendor. Grants are
+  permanent; there is no expiry or revoke.
+
 ## Out of scope (testnet prototype)
-Mainnet deployment, audited custody, legal enforceability of delivery,
+Mainnet deployment (see [MAINNET-READINESS.md](MAINNET-READINESS.md) for
+the path and blockers), audited custody, legal enforceability of delivery,
 Sybil resistance for vendor identities, metadata privacy (mixing/relayers
 for sender anonymity).
 

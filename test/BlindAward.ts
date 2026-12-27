@@ -468,6 +468,66 @@ describe('BlindAward (local FHEVM mock — simulation, not testnet evidence)', f
     expect(r2.idx).to.eq(1);
   });
 
+  it('adversarial F-01 documented: hasWinner oracle binary-searches the encrypted cap', async function () {
+    // Known design limit (FINAL-SECURITY-AUDIT F-01): award outcomes leak a
+    // predicate. An agent + Sybil vendor probing with requested=X, quote=X
+    // learns X <= perTenderCap from hasWinner alone. This test pins the leak
+    // so docs stay honest; it is NOT a confidentiality guarantee.
+    const mandateId = await createMandate(5000, 777); // secret per-tender cap 777
+    let lo = 1;
+    let hi = 2000;
+    let probes = 0;
+    while (lo < hi && probes < 12) {
+      const mid = Math.floor((lo + hi + 1) / 2);
+      const tenderId = await createTender(mandateId, mid, 10, 10, 80);
+      await quote(tenderId, stranger, mid, 5); // Sybil quote at requested cap
+      const { has } = await awardAndFinalize(tenderId);
+      probes++;
+      if (has) lo = mid;
+      else hi = mid - 1;
+      // NoWinner refunds the cap; a winning probe escrows it until refunded
+      // after the delivery window, so top the mandate back up via new mandate
+      // is unnecessary: remaining 5000 covers <=12 probes of <=2000 only if
+      // refunded — winning probes lock mid units, so break early is fine.
+      if (probes >= 6) break;
+    }
+    // After <=6 probes the agent brackets the secret cap within 2000/64 = 32.
+    expect(hi - lo).to.be.lessThan(64);
+    expect(lo).to.be.lessThanOrEqual(777);
+    expect(hi).to.be.greaterThanOrEqual(777);
+  });
+
+  it('adversarial: double settle, claim after settle, and non-winner delivery revert', async function () {
+    const mandateId = await createMandate();
+    const tenderId = await createTender(mandateId, 1000, 10, 10, 80);
+    await quote(tenderId, vendorA, 800, 10);
+    await quote(tenderId, vendorB, 900, 5);
+    const { idx } = await awardAndFinalize(tenderId);
+    expect(idx).to.eq(1);
+    const hash = ethers.keccak256(ethers.toUtf8Bytes('done'));
+    // Loser cannot submit delivery; owner cannot settle before delivery.
+    await expect(award.connect(vendorA).submitDelivery(tenderId, hash)).to.be.revertedWithCustomError(award, 'NotWinner');
+    const { handles, inputProof } = await enc(awardAddr, owner.address, [
+      { type: 'euint64', value: 90 },
+    ]);
+    await expect(
+      award.connect(owner).confirmAndSettle(tenderId, handles[0], inputProof),
+    ).to.be.revertedWithCustomError(award, 'BadState');
+    await (await award.connect(vendorB).submitDelivery(tenderId, hash)).wait();
+    // Non-owner cannot settle.
+    await expect(
+      award.connect(stranger).confirmAndSettle(tenderId, handles[0], inputProof),
+    ).to.be.revertedWithCustomError(award, 'NotOwner');
+    await (await award.connect(owner).confirmAndSettle(tenderId, handles[0], inputProof)).wait();
+    // Second settle and late claim both revert: no double payment path.
+    await expect(
+      award.connect(owner).confirmAndSettle(tenderId, handles[0], inputProof),
+    ).to.be.revertedWithCustomError(award, 'BadState');
+    await increaseTime(7200);
+    await expect(award.connect(vendorB).claimAfterSilence(tenderId)).to.be.revertedWithCustomError(award, 'BadState');
+    await expect(award.connect(owner).refundOnNoDelivery(tenderId)).to.be.revertedWithCustomError(award, 'BadState');
+  });
+
   it('underfunded mandate escrows only what the token actually transferred', async function () {
     // owner holds 10_000 units; ask for a 20_000 budget
     const mandateId = await createMandate(20_000, 1000);

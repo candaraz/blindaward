@@ -87,6 +87,19 @@ not USDC or cUSDT and have no monetary value; the "900" settlement below is
 900 mock testnet units. The mainnet path swaps in a production ERC-7984
 confidential token; no contract logic changes.
 
+## Mainnet path & limits
+
+Not mainnet-ready today: no external audit, and the Zama Protocol on BNB
+Chain is testnet-only as of Dec 2026 (mainnet planned Q1 2027). The
+production path is a chain-56 deployment wired to a production ERC-7984
+confidential token (constructor token/decimals swap; award logic
+unchanged), plus fixing or explicitly accepting the blockers above —
+oracle probing, no dispute mechanism, reputation farming/Sybil slots,
+delivery days not an SLA, public metadata, and unwrap amount leakage.
+Full runbook, honest blockers, and prerequisites checklist:
+[docs/MAINNET-READINESS.md](docs/MAINNET-READINESS.md). Until then:
+testnet prototype, mock tokens, unaudited, not for mainnet funds.
+
 ## Repository layout
 
 ```
@@ -100,6 +113,7 @@ deployment-v1.json / e2e-evidence-v1.json / eight-quote-evidence.json   v1 histo
 mcp/server.mjs                    MCP server: agent/vendor tools over stdio
 frontend/                         Vite web app (judge read-only view + wallet flows)
 docs/THREAT-MODEL.md              confidentiality design + leakage analysis
+docs/MAINNET-READINESS.md         mainnet path, runbook, blockers, checklist
 ```
 
 ## Run it
@@ -133,12 +147,13 @@ not comparable to the 0..100 quality/speed terms.
 
 ## Status
 
-- ✅ Contract compiles; 21/21 local FHE tests pass (multi-criteria award, clamp,
+- ✅ Contract compiles; 23/23 local FHE tests pass (multi-criteria award, clamp,
   settlement, ACL enforcement, auditor grant, timeouts, underfunded mandate,
   adversarial windows/late delivery/bogus proof, plus v2: 8-quote award in
   4 batches with correct winner, finalize-before-complete reverts, running best
   not publicly decryptable mid-award, cancel/refund from Open and Awarding,
-  cancel after Awarded reverts, scoring edges). Local mock = simulation.
+  cancel after Awarded reverts, scoring edges, F-01 oracle-probing leak pinned,
+  double-settle/non-winner-delivery reverts). Local mock = simulation.
 - ✅ **v2 live on BSC testnet (chain 97)** — BlindAward
   [`0x620D9870af88C231F5DAcB9447676c5F30e0d7E7`](https://testnet.bscscan.com/address/0x620D9870af88C231F5DAcB9447676c5F30e0d7E7),
   deploy tx
@@ -157,6 +172,12 @@ not comparable to the 0..100 quality/speed terms.
     agent, a stranger, and owner → winner index 6 (920/4d) → settlement of
     exactly 920 mock units, mandate remaining 3180 (80 refunded), winner
     reputation 50→57, owner blocked from decrypting a losing quote.
+  - **Extra scenarios** (`scenarios-evidence.json`, 19 tx, 27 Dec 2026):
+    all-over-cap tender → `hasWinner=false`, NoWinner, full 1000 cap refunded
+    (remaining 2180→3180); identical quotes (100/10d vs 900/5d, equal
+    reputation 50) flip winner with weights — speed-dominant 10/10/80 picks
+    900/5d, price-dominant 80/10/10 picks 100/10d — both settled in mock
+    units, mandate remaining 2180 after paying 900 + 100.
   - One honest hiccup: the first E2E run timed out encrypting quotes in
     parallel (relayer/RPC); on-chain reconciliation showed 0 quotes landed, so
     scenario B was resumed sequentially on the same tender

@@ -4,6 +4,7 @@ import { createConfig } from '@zama-fhe/sdk/ethers';
 import { web } from '@zama-fhe/sdk/web';
 import { bscTestnet } from '@zama-fhe/sdk/chains';
 import { BLINDAWARD_ADDRESS, C_USDC_MOCK, RPC_URL, EXPLORER } from './config';
+import { renderReplay } from './replay';
 
 const ABI = [
   'function mandateCount() view returns (uint256)',
@@ -19,6 +20,9 @@ const ABI = [
   'function finalizeWinner(uint256,uint64,bool,bytes)',
   'function submitDelivery(uint256,bytes32)',
   'function confirmAndSettle(uint256,bytes32,bytes)',
+  'function grantAuditor(uint256,address)',
+  'function claimAfterSilence(uint256)',
+  'function refundOnNoDelivery(uint256)',
 ];
 const TOKEN_ABI = ['function setOperator(address,uint48)'];
 const STATES = ['Open', 'Awarding', 'Awarded', 'Delivered', 'Settled', 'Refunded', 'NoWinner', 'Cancelled'];
@@ -66,6 +70,10 @@ async function loadLive() {
   }
 }
 loadLive();
+
+// Judge replay: read-only rendering of the 27 Dec 2026 testnet evidence.
+// No wallet, no live decryption — see replay.ts for the hardcoded data.
+renderReplay($('#replayBody'), EXPLORER);
 
 // Tabs
 document.querySelectorAll('.tab').forEach((tab) => {
@@ -258,5 +266,101 @@ $('#settleBtn').addEventListener('click', () => {
     const { award } = await ensureReady();
     const { handles, inputProof } = await encrypt([['euint64', num(fd, 'rating')]]);
     return award.confirmAndSettle(num(fd, 'tenderId'), handles[0], inputProof);
+  });
+});
+
+// Manage tab: grantAuditor / claimAfterSilence / refundOnNoDelivery /
+// cancelTender. Live actions only with a connected BSC-testnet wallet —
+// ensureReady() starts the connect flow (chain guard 97) when there is none.
+// The pre-checks below mirror contracts/BlindAward.sol so users get a
+// readable reason instead of a bare revert; the contract re-checks on-chain.
+async function manageContext() {
+  const fd = formData('#tab-manage');
+  const tenderId = num(fd, 'tenderId');
+  if (!Number.isInteger(tenderId) || tenderId < 0) throw new Error('Enter a valid tender ID (0 or higher).');
+  const { signer, award } = await ensureReady();
+  const t = await award.getTender(tenderId);
+  const latest = await signer.provider!.getBlock('latest');
+  return {
+    fd,
+    tenderId,
+    award,
+    owner: String(t[1]),
+    quoteDeadline: Number(t[6]),
+    deliveryDeadline: Number(t[7]),
+    state: Number(t[8]),
+    winner: String(t[10]),
+    chainNow: latest ? latest.timestamp : Math.floor(Date.now() / 1000),
+  };
+}
+$('#tab-manage').addEventListener('submit', (ev) => ev.preventDefault());
+const isMe = (addr: string) => addr.toLowerCase() === account.toLowerCase();
+const fmtTime = (unix: number) => new Date(unix * 1000).toLocaleString();
+
+$('#grantAuditorBtn').addEventListener('click', () => {
+  run('Grant auditor', async () => {
+    const { fd, tenderId, award, owner, winner } = await manageContext();
+    const auditor = String(fd.get('auditor') ?? '').trim();
+    if (!ethers.isAddress(auditor) || auditor === ethers.ZeroAddress) {
+      throw new Error('Enter a valid non-zero auditor address.');
+    }
+    if (!isMe(owner)) throw new Error(`Only the tender owner (${owner}) can grant auditor access.`);
+    const includesPrice = winner !== ethers.ZeroAddress;
+    const ok = window.confirm(
+      `Grant auditor ${auditor} decrypt access to tender #${tenderId}'s cap and weights` +
+        `${includesPrice ? ' and winning price' : ' (winning price NOT included — winner not finalized yet)'}?\n\n` +
+        'This ACL grant is IRREVERSIBLE and cannot be revoked.',
+    );
+    if (!ok) throw new Error('Grant cancelled — nothing sent.');
+    return award.grantAuditor(tenderId, auditor);
+  });
+});
+
+$('#claimBtn').addEventListener('click', () => {
+  run('Claim after silence', async () => {
+    const { tenderId, award, state, winner } = await manageContext();
+    if (winner === ethers.ZeroAddress || !isMe(winner)) {
+      throw new Error('Only the finalized winner can claim after owner silence.');
+    }
+    if (state !== 3) {
+      throw new Error(`Tender is ${STATES[state]}, not Delivered — claim requires a submitted delivery.`);
+    }
+    // deliveredAt + disputeWindow are not exposed by getTender, so the timing
+    // condition is enforced on-chain: claiming too early reverts
+    // DeadlineNotReached without changing state.
+    log('Claiming — succeeds only if the dispute window since delivery has passed.');
+    return award.claimAfterSilence(tenderId);
+  });
+});
+
+$('#refundBtn').addEventListener('click', () => {
+  run('Refund on no delivery', async () => {
+    const { tenderId, award, owner, state, deliveryDeadline, chainNow } = await manageContext();
+    if (!isMe(owner)) throw new Error(`Only the tender owner (${owner}) can refund on no delivery.`);
+    if (state !== 2) {
+      throw new Error(`Tender is ${STATES[state]}, not Awarded — refund on no delivery requires Awarded.`);
+    }
+    if (chainNow <= deliveryDeadline) {
+      throw new Error(`Delivery deadline ${fmtTime(deliveryDeadline)} has not passed yet.`);
+    }
+    return award.refundOnNoDelivery(tenderId);
+  });
+});
+
+$('#cancelBtn').addEventListener('click', () => {
+  run('Cancel tender', async () => {
+    const { tenderId, award, owner, state, quoteDeadline, chainNow } = await manageContext();
+    if (!isMe(owner)) throw new Error(`Only the tender owner (${owner}) can cancel the tender.`);
+    if (state !== 0 && state !== 1) {
+      throw new Error(`Tender is ${STATES[state]} — cancel requires Open or Awarding.`);
+    }
+    const cancellableAt = quoteDeadline + 86_400; // CANCEL_GRACE = 1 day
+    if (chainNow <= cancellableAt) {
+      throw new Error(
+        `Cancel opens after quote deadline + 1-day grace (${fmtTime(cancellableAt)}), ` +
+          'so anyone can drive the award batches first.',
+      );
+    }
+    return award.cancelTender(tenderId);
   });
 });

@@ -1,0 +1,415 @@
+{
+  "version": "v2-scenarios-extra",
+  "at": "2026-12-27T09:53:31.875Z",
+  "chainId": 97,
+  "blindAward": "0x620D9870af88C231F5DAcB9447676c5F30e0d7E7",
+  "deployTx": "0x82cc06dde479277546d8ff7a7ff25f0e7bbb0115a72ef88b1cf5a6776dea7a5d",
+  "mandateId": "0",
+  "mandateNote": "Reuses the v2 E2E mandate (id 0); remaining and perTenderCap decrypted by owner and asserted before the first tx. Mock cUSDCMock only, no monetary value.",
+  "balancesBefore": {
+    "owner": "0.0696486925",
+    "agent": "0.003768323625",
+    "vendorA": "0.001875953",
+    "vendorC": "0.0018793766",
+    "auditor": "0.0018061862"
+  },
+  "setupEvidence": [],
+  "scenarios": {
+    "noWinnerRefund": {
+      "evidence": [
+        {
+          "label": "createTender no-winner-refund",
+          "tx": "0x3de1c867714ce4b1353fe1e295d9821be692806357c2c6d42855d2c87a2236e9",
+          "block": 150897953,
+          "gasUsed": "852583"
+        },
+        {
+          "label": "quote vendorA 1200/5d",
+          "tx": "0x07f27c15e032427ac76258700a4d7bbb947c171e85364a2ffcb88fb6ee8ccba5",
+          "block": 150898020,
+          "gasUsed": "495615"
+        },
+        {
+          "label": "quote vendorC 1500/3d",
+          "tx": "0xfa91f42665f5067b22ec35036ad4a11b3771f74a48935349fbb6433aa028f09e",
+          "block": 150898066,
+          "gasUsed": "478527"
+        },
+        {
+          "label": "closeAndAward batch 1 (driver auditor(stranger))",
+          "tx": "0x8761874cbcef102424ecbc3629e750e484e7bb823c6638882202aa8fef95aba3",
+          "block": 150898305,
+          "gasUsed": "1356373",
+          "hcu": {
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "finalizeWinner",
+          "tx": "0x9b865660189934d701c7babfb377d8a8608a4c10a85db367e5af3f80bfaacdb8",
+          "block": 150898342,
+          "gasUsed": "504330"
+        }
+      ],
+      "checks": {
+        "weights": [
+          50,
+          20,
+          30
+        ],
+        "quotesPlaintext": [
+          {
+            "index": 0,
+            "vendor": "vendorA",
+            "price": 1200,
+            "deliveryDays": 5
+          },
+          {
+            "index": 1,
+            "vendor": "vendorC",
+            "price": 1500,
+            "deliveryDays": 3
+          }
+        ],
+        "expectedWinnerIndex": 0,
+        "expectedHasWinner": false,
+        "mandateRemainingBefore": "3180",
+        "tenderId": "2",
+        "tenderCapDecryptedByOwner": "1000",
+        "mandateRemainingAfterReserve": "2180",
+        "batches": [
+          {
+            "tx": "0x8761874cbcef102424ecbc3629e750e484e7bb823c6638882202aa8fef95aba3",
+            "gasUsed": "1356373",
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064,
+            "processed": 2,
+            "total": 2,
+            "stateAfter": "Awarded"
+          }
+        ],
+        "winnerIndex": 0,
+        "hasWinner": false,
+        "winner": "0x0000000000000000000000000000000000000000",
+        "stateAfterFinalize": "NoWinner",
+        "mandateRemainingAfterFinalize": "3180",
+        "note": "Both quotes over the 1000 cap (1200, 1500); delivery days within maxDays, so price alone makes them ineligible."
+      }
+    },
+    "weightFlipSpeedDominant": {
+      "evidence": [
+        {
+          "label": "createTender weight-flip-speed",
+          "tx": "0xe73f4ceb0e4d74e4e7e1fc7dfcfee47c43f6d4261c411029ee12ae0961699147",
+          "block": 150898405,
+          "gasUsed": "852495"
+        },
+        {
+          "label": "quote vendorA 100/10d",
+          "tx": "0x506b8a20f7f23e3d9d15d7ffb2958651f11b8db8a615cf9bc498a9e60f639e8f",
+          "block": 150898476,
+          "gasUsed": "495615"
+        },
+        {
+          "label": "quote vendorC 900/5d",
+          "tx": "0x770e27e685411fa73837eb2bf73706816e23570b2af237660c5bc37666587cb3",
+          "block": 150898524,
+          "gasUsed": "478503"
+        },
+        {
+          "label": "closeAndAward batch 1 (driver agent)",
+          "tx": "0xb04b86bde093838801839f7fa553a3421e8b960abfd5cc5b62e1a553d1a6086c",
+          "block": 150898755,
+          "gasUsed": "1356373",
+          "hcu": {
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "finalizeWinner",
+          "tx": "0xa9c9ce96b6a02a0bf2d188d2e3cd435b80f02e775d14a35898e7928637302a70",
+          "block": 150898787,
+          "gasUsed": "455959"
+        }
+      ],
+      "checks": {
+        "weights": [
+          10,
+          10,
+          80
+        ],
+        "quotesPlaintext": [
+          {
+            "index": 0,
+            "vendor": "vendorA",
+            "price": 100,
+            "deliveryDays": 10
+          },
+          {
+            "index": 1,
+            "vendor": "vendorC",
+            "price": 900,
+            "deliveryDays": 5
+          }
+        ],
+        "expectedWinnerIndex": 1,
+        "expectedHasWinner": true,
+        "mandateRemainingBefore": "3180",
+        "tenderId": "3",
+        "tenderCapDecryptedByOwner": "1000",
+        "mandateRemainingAfterReserve": "2180",
+        "batches": [
+          {
+            "tx": "0xb04b86bde093838801839f7fa553a3421e8b960abfd5cc5b62e1a553d1a6086c",
+            "gasUsed": "1356373",
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064,
+            "processed": 2,
+            "total": 2,
+            "stateAfter": "Awarded"
+          }
+        ],
+        "winnerIndex": 1,
+        "hasWinner": true,
+        "winner": "0xb23F5b7251499E5b7419A7FF97B992Cbf4025d79",
+        "stateAfterFinalize": "Awarded",
+        "mandateRemainingAfterFinalize": "2180"
+      }
+    },
+    "weightFlipPriceDominant": {
+      "evidence": [
+        {
+          "label": "createTender weight-flip-price",
+          "tx": "0x15e1164bee0f35fba4c6d162e28fbf49079037384894d1ee92eefe94acb2b6ac",
+          "block": 150898846,
+          "gasUsed": "852571"
+        },
+        {
+          "label": "quote vendorA 100/10d",
+          "tx": "0xfd5a261734c22d56a11847bdf075070e6afbf661e779e9f40c39db5a53b37184",
+          "block": 150898913,
+          "gasUsed": "495603"
+        },
+        {
+          "label": "quote vendorC 900/5d",
+          "tx": "0x9f2af2c5485f6bbff251bf3be9c6648da10f218772b5624ddf96538a267b09c6",
+          "block": 150898958,
+          "gasUsed": "478515"
+        },
+        {
+          "label": "closeAndAward batch 1 (driver owner)",
+          "tx": "0xae3ab5918b0d727f47331474deb77fc7503f1c51035294e41045609df950abc8",
+          "block": 150899195,
+          "gasUsed": "1356373",
+          "hcu": {
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "finalizeWinner",
+          "tx": "0xaf1f8d359c855252f4e6fb196b58f152fad4791a1b26a5ff5eb103d95779bc25",
+          "block": 150899232,
+          "gasUsed": "455971"
+        }
+      ],
+      "checks": {
+        "weights": [
+          80,
+          10,
+          10
+        ],
+        "quotesPlaintext": [
+          {
+            "index": 0,
+            "vendor": "vendorA",
+            "price": 100,
+            "deliveryDays": 10
+          },
+          {
+            "index": 1,
+            "vendor": "vendorC",
+            "price": 900,
+            "deliveryDays": 5
+          }
+        ],
+        "expectedWinnerIndex": 0,
+        "expectedHasWinner": true,
+        "mandateRemainingBefore": "2180",
+        "tenderId": "4",
+        "tenderCapDecryptedByOwner": "1000",
+        "mandateRemainingAfterReserve": "1180",
+        "batches": [
+          {
+            "tx": "0xae3ab5918b0d727f47331474deb77fc7503f1c51035294e41045609df950abc8",
+            "gasUsed": "1356373",
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064,
+            "processed": 2,
+            "total": 2,
+            "stateAfter": "Awarded"
+          }
+        ],
+        "winnerIndex": 0,
+        "hasWinner": true,
+        "winner": "0x8a3C51A8c60f925310211E8cF11603d880BcF074",
+        "stateAfterFinalize": "Awarded",
+        "mandateRemainingAfterFinalize": "1180"
+      }
+    },
+    "settlement": {
+      "evidence": [
+        {
+          "label": "B1 submitDelivery",
+          "tx": "0x12141904ba82e008bf2cb305f8e57489571e8f3a1ca2e0d86f558c995fe82b4f",
+          "block": 150899253,
+          "gasUsed": "80006"
+        },
+        {
+          "label": "B1 confirmAndSettle rating90",
+          "tx": "0x51dc9e9f878fed4a10ba6f1151c6ca33de601d0dff5a558f11fc0f196792e6eb",
+          "block": 150899298,
+          "gasUsed": "897643"
+        },
+        {
+          "label": "B2 submitDelivery",
+          "tx": "0x81cd95a02f425ee1487ec9bc0d7a30b19a76c1275ee5e53255fe73f72a345045",
+          "block": 150899347,
+          "gasUsed": "80006"
+        },
+        {
+          "label": "B2 confirmAndSettle rating90",
+          "tx": "0x935b8f232016cf7ff1e27545e39472ec312be7bab9ae5c07206d6a301bb104a3",
+          "block": 150899392,
+          "gasUsed": "895009"
+        }
+      ],
+      "checks": {
+        "B1": {
+          "tenderId": "3",
+          "winner": "vendorC",
+          "price": 900,
+          "winnerBalanceDeltaBaseUnits": "900000000",
+          "mandateRemainingAfter": "1280",
+          "reputationBefore": 50,
+          "reputationAfter": 60,
+          "completedJobs": "1",
+          "state": "Settled"
+        },
+        "B2": {
+          "tenderId": "4",
+          "winner": "vendorA",
+          "price": 100,
+          "winnerBalanceDeltaBaseUnits": "100000000",
+          "mandateRemainingAfter": "2180",
+          "reputationBefore": 50,
+          "reputationAfter": 60,
+          "completedJobs": "1",
+          "state": "Settled"
+        }
+      }
+    }
+  },
+  "failures": [],
+  "mandateRemainingBefore": "3180",
+  "mandatePerTenderCap": "1000",
+  "tenderCountBefore": "2",
+  "reputationsBefore": {
+    "vendorA": 50,
+    "vendorC": 50
+  },
+  "scoreMath": {
+    "formula": "score = wPrice*(min(cap-price,10000)>>7) + wQuality*reputation + wSpeed*floor((maxDays-days)*100/maxDays); eligible iff price<=cap and days<=maxDays; ties keep earlier quote",
+    "cap": 1000,
+    "maxDeliveryDays": 30,
+    "identicalQuotes": [
+      {
+        "role": "vendorA",
+        "price": 100,
+        "days": 10,
+        "reputation": 50
+      },
+      {
+        "role": "vendorC",
+        "price": 900,
+        "days": 5,
+        "reputation": 50
+      }
+    ],
+    "speedDominant": {
+      "weights": [
+        10,
+        10,
+        80
+      ],
+      "scored": [
+        {
+          "role": "vendorA",
+          "price": 100,
+          "days": 10,
+          "reputation": 50,
+          "eligible": true,
+          "priceScore": 7,
+          "speedScore": 66,
+          "score": 5850
+        },
+        {
+          "role": "vendorC",
+          "price": 900,
+          "days": 5,
+          "reputation": 50,
+          "eligible": true,
+          "priceScore": 0,
+          "speedScore": 83,
+          "score": 7140
+        }
+      ],
+      "expectedWinnerIndex": 1,
+      "margin": 1290
+    },
+    "priceDominant": {
+      "weights": [
+        80,
+        10,
+        10
+      ],
+      "scored": [
+        {
+          "role": "vendorA",
+          "price": 100,
+          "days": 10,
+          "reputation": 50,
+          "eligible": true,
+          "priceScore": 7,
+          "speedScore": 66,
+          "score": 1720
+        },
+        {
+          "role": "vendorC",
+          "price": 900,
+          "days": 5,
+          "reputation": 50,
+          "eligible": true,
+          "priceScore": 0,
+          "speedScore": 83,
+          "score": 1330
+        }
+      ],
+      "expectedWinnerIndex": 0,
+      "margin": 390
+    },
+    "note": "priceScore is coarse (F-08): max 7 at cap 1000 vs speedScore 0..100. Flip made deterministic with a wide price gap (100 vs 900 -> priceScore 7 vs 0) and a narrow speed gap (10d vs 5d -> speedScore 66 vs 83), equal reputations."
+  },
+  "flipProven": true,
+  "balancesAfter": {
+    "owner": "0.06933379",
+    "agent": "0.003235295425",
+    "vendorA": "0.0017192691",
+    "vendorC": "0.0017278215",
+    "auditor": "0.0016705489"
+  },
+  "tenderCountAfter": "5",
+  "totalGasUsed": "12918070"
+}

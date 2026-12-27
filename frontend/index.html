@@ -59,8 +59,25 @@
     <p><strong>3-quote tender</strong>: winner index 1, settlement 900 mock units, mandate remaining 4100,
     reputation 50→60, owner blocked from decrypting the losing quote, auditor blocked before grant
     and able to decrypt the cap after. Full tx list + checks: <code>e2e-evidence.json</code> in the repo.
+    Extra scenarios (<code>scenarios-evidence.json</code>, 19 tx): all-over-cap tender →
+    hasWinner=false, NoWinner, full cap refunded; identical quotes flip winner when weights
+    flip (speed-dominant picks 900/5d, price-dominant picks 100/10d), both settled.
     v1 history (incl. its 8-quote HCU failure) is preserved in <code>deployment-v1.json</code>,
     <code>e2e-evidence-v1.json</code> and <code>eight-quote-evidence.json</code>.</p></div>
+  </section>
+
+  <section class="panel" id="replayPanel">
+    <h2>Judge replay — who could decrypt what (real testnet evidence)</h2>
+    <p class="honest"><strong>REPLAY, read-only.</strong> This panel replays decrypt attempts that were
+    actually made during the v2 end-to-end run on BSC testnet (chain 97) on <strong>27 Dec 2026</strong>,
+    primarily the 3-quote tender #0 — it does <strong>not</strong> decrypt anything live in your browser,
+    and no wallet is needed. Settlement token is cUSDCMock/USDCMock, Zama's official BSC-testnet mock
+    tokens with no monetary value; amounts below are whole mock units. Switch roles to see what each
+    party proved it could — and could not — decrypt. “Proven denied” means an attempt was made and
+    rejected; “not attempted / no ACL” means the evidence contains no such attempt and is
+    <em>not</em> proof of denial. “Plaintext knowledge” means the role knows a value because it
+    encrypted it, not because it decrypted on-chain ciphertext.</p>
+    <div id="replayBody"></div>
   </section>
 
   <section class="panel">
@@ -93,6 +110,7 @@
       <button class="tab" data-tab="agent">Agent</button>
       <button class="tab" data-tab="vendor">Vendor</button>
       <button class="tab" data-tab="award">Award</button>
+      <button class="tab" data-tab="manage">Manage</button>
     </div>
 
     <form class="tabpage active" id="tab-owner">
@@ -134,6 +152,44 @@
       <p class="muted">Award scores 2 quotes per transaction (v2 batched award, under the FHEVM HCU cap;
       anyone may drive the batches) and public-decrypts only the winner index + hasWinner.
       Prices, scores and weights never leave ciphertext.</p>
+    </form>
+
+    <form class="tabpage" id="tab-manage">
+      <label>Tender ID <input name="tenderId" type="number" min="0" value="0" required /></label>
+
+      <h3>Grant auditor (owner)</h3>
+      <label>Auditor address <input name="auditor" placeholder="0x…" /></label>
+      <button class="btn" type="button" id="grantAuditorBtn">Grant auditor decrypt access</button>
+      <p class="muted"><strong>⚠ Irreversible:</strong> ACL grants cannot be revoked. Only the tender
+      owner can grant. The auditor gains decrypt access to this tender's cap and preference weights,
+      and to the winning price <em>only if the winner is already finalized</em> at grant time (grant
+      again after finalize to include it). Losing quotes, mandate remaining and reputation are
+      <em>not</em> granted. Double-check the address before signing.</p>
+
+      <h3>Claim after owner silence (winner)</h3>
+      <button class="btn" type="button" id="claimBtn">Claim payment (winner)</button>
+      <p class="muted">Only the finalized winner, only while the tender is <em>Delivered</em>, and only
+      after the dispute window set at tender creation (minimum 1 hour; this page creates tenders with
+      1 hour) has passed since delivery without the owner confirming. Pays the encrypted winning price
+      and refunds cap − price to the mandate. Unlike owner confirmation, it does not update reputation.</p>
+
+      <h3>Refund on no delivery (owner)</h3>
+      <button class="btn" type="button" id="refundBtn">Refund reserved cap (owner)</button>
+      <p class="muted">Only the tender owner, only while the tender is <em>Awarded</em> (including a
+      winner never finalized), and only after the delivery deadline. Returns the full reserved cap to
+      the mandate. Not available once delivery is submitted — then the owner confirms, or the winner
+      claims after the dispute window.</p>
+
+      <h3>Cancel stuck tender (owner)</h3>
+      <button class="btn" type="button" id="cancelBtn">Cancel tender &amp; refund cap (owner)</button>
+      <p class="muted">Only the tender owner, only while the tender is still <em>Open</em> or
+      <em>Awarding</em>, and only after the quote deadline plus a 1-day grace period (so anyone can
+      drive the permissionless award batches first). Returns the reserved cap to the mandate.
+      Impossible once the tender is <em>Awarded</em> or later.</p>
+
+      <p class="muted">All four actions require a connected BSC-testnet (chain 97) wallet; without one,
+      the buttons start the connect flow. Conditions are re-checked on-chain — a call that does not
+      meet them reverts without changing state.</p>
     </form>
 
     <div id="log" class="log" aria-live="polite"></div>

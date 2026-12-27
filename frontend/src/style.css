@@ -38,4 +38,15 @@ pre{background:#0d1322;border:1px solid var(--border);border-radius:12px;padding
 .tender b{color:var(--accent)}
 a{color:var(--accent)}
 footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:var(--muted);font-size:14px}
+.role-tab{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 16px;cursor:pointer}
+.role-tab.active{background:var(--accent2);color:#fff;border-color:var(--accent2);font-weight:700}
+.replay-list{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.replay-list li{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--card);font-size:14px}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap;margin-right:4px}
+.chip-proven-decrypt{background:rgba(46,204,113,.18);color:#5eeaa0;border:1px solid rgba(46,204,113,.5)}
+.chip-proven-denied{background:rgba(255,92,92,.15);color:#ff9c9c;border:1px solid rgba(255,92,92,.5)}
+.chip-plaintext{background:rgba(240,185,11,.14);color:var(--accent);border:1px solid rgba(240,185,11,.5)}
+.chip-public{background:rgba(124,92,255,.18);color:#b7a6ff;border:1px solid rgba(124,92,255,.55)}
+.chip-not-attempted{background:rgba(154,167,189,.12);color:var(--muted);border:1px solid var(--border)}
+.tabpage h3{margin:14px 0 0;font-size:16px;color:var(--accent)}
 @media(max-width:560px){.row{grid-template-columns:1fr}.pill{display:none}}
