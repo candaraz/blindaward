@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BlindAward — confidential multi-criteria awards for AI agents</title>
+<meta name="description" content="Owners delegate encrypted budgets to AI agents. Vendors quote encrypted. The contract awards the best value — price, quality, speed — without revealing cap, weights, quotes, scores or reputation. Zama FHE on BNB Smart Chain testnet." />
+  <script type="module" crossorigin src="./assets/index-CQxYACs5.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BW3jHhcB.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">◐</span> BlindAward</div>
+  <div class="top-actions">
+    <span class="pill" id="chainPill">BSC testnet · chain 97</span>
+    <button id="connectBtn" class="btn primary">Connect wallet</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>The best bid wins.<br/>Nobody sees the bids.</h1>
+    <p class="lede">An owner delegates an <strong>encrypted budget</strong> to an AI procurement agent.
+    Vendors submit <strong>encrypted quotes</strong>. The contract scores price, quality and speed
+    homomorphically — with the owner's <strong>encrypted preferences</strong> and each vendor's
+    <strong>encrypted reputation</strong> — then settles in confidential tokens.
+    Only the winner's identity is ever revealed.</p>
+    <div class="hero-grid">
+      <div class="card"><h3>Secret preferences</h3><p>Weights stay encrypted, so vendors can't game the scoring formula.</p></div>
+      <div class="card"><h3>Secret quotes &amp; cap</h3><p>No collusion, no quote anchored to the budget, no front-running.</p></div>
+      <div class="card"><h3>Private reputation</h3><p>Quality history compounds on-chain without exposing a vendor's book.</p></div>
+      <div class="card"><h3>Bounded agent</h3><p>The agent spends inside an encrypted mandate it cannot read or exceed.</p></div>
+    </div>
+    <p class="honest">Honest limits: addresses, timing, quote count and the winner are public.
+    Values — cap, weights, prices, scores, reputation, settlement amount — stay encrypted.
+    Testnet prototype, mock tokens, unaudited.</p>
+  </section>
+
+  <section class="panel" id="livePanel">
+    <h2>Live on BSC testnet</h2>
+    <div id="liveState" class="muted">Reading contract state…</div>
+    <div id="tenderList"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Who can decrypt what</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Data</th><th>Owner</th><th>Agent</th><th>Vendor</th><th>Auditor*</th><th>Public</th></tr></thead>
+      <tbody>
+        <tr><td>Mandate budget / remaining</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Tender cap + weights</td><td>✓</td><td>—</td><td>—</td><td>grant</td><td>—</td></tr>
+        <tr><td>Own quote</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+        <tr><td>Losing quotes</td><td>—</td><td>—</td><td>own only</td><td>—</td><td>—</td></tr>
+        <tr><td>Winning price</td><td>✓</td><td>—</td><td>winner</td><td>grant</td><td>—</td></tr>
+        <tr><td>Reputation</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+        <tr><td>Winner index</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">*Auditor access is an explicit, irreversible ACL grant by the owner, per tender.</p>
+  </section>
+
+  <section class="panel" id="actionsPanel">
+    <h2>Act on testnet</h2>
+    <p class="muted" id="walletHint">Connect a BSC-testnet wallet to encrypt inputs in your browser and send transactions.
+    You need tBNB for gas and cUSDCMock for mandates (mint USDCMock → wrap).</p>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="owner">Owner</button>
+      <button class="tab" data-tab="agent">Agent</button>
+      <button class="tab" data-tab="vendor">Vendor</button>
+      <button class="tab" data-tab="award">Award</button>
+    </div>
+
+    <form class="tabpage active" id="tab-owner">
+      <label>Agent address <input name="agent" placeholder="0x…" required /></label>
+      <label>Budget (whole cUSDC) <input name="budget" type="number" min="1" value="5000" required /></label>
+      <label>Per-tender cap <input name="perTenderCap" type="number" min="1" value="1000" required /></label>
+      <button class="btn primary" type="submit">Fund mandate (encrypt + escrow)</button>
+      <p class="muted">First grants BlindAward a 1-hour operator approval on cUSDCMock — operator approval is uncapped while active, so keep the window short and the balance modest.</p>
+    </form>
+
+    <form class="tabpage" id="tab-agent">
+      <label>Mandate ID <input name="mandateId" type="number" min="0" value="0" required /></label>
+      <label>Cap (whole cUSDC) <input name="cap" type="number" min="1" value="1000" required /></label>
+      <div class="row">
+        <label>Weight price <input name="wP" type="number" min="0" max="100" value="10" required /></label>
+        <label>Weight quality <input name="wQ" type="number" min="0" max="100" value="10" required /></label>
+        <label>Weight speed <input name="wS" type="number" min="0" max="100" value="80" required /></label>
+      </div>
+      <label>Spec <input name="spec" value="1000 API credits, delivery proof by hash" required /></label>
+      <label>Quote window (seconds) <input name="quoteWindow" type="number" min="60" value="3600" required /></label>
+      <label>Max delivery days <input name="maxDays" type="number" min="1" value="30" required /></label>
+      <button class="btn primary" type="submit">Open tender (encrypted cap + weights)</button>
+    </form>
+
+    <form class="tabpage" id="tab-vendor">
+      <label>Tender ID <input name="tenderId" type="number" min="0" value="0" required /></label>
+      <label>Price (whole cUSDC) <input name="price" type="number" min="1" value="900" required /></label>
+      <label>Delivery days <input name="days" type="number" min="1" value="5" required /></label>
+      <button class="btn primary" type="submit">Submit encrypted quote</button>
+      <label>Delivery proof text <input name="delivery" value="delivery: batch-001" /></label>
+      <button class="btn" type="button" id="deliverBtn">Submit delivery (winner)</button>
+    </form>
+
+    <form class="tabpage" id="tab-award">
+      <label>Tender ID <input name="tenderId" type="number" min="0" value="0" required /></label>
+      <button class="btn primary" type="submit">Close, award &amp; finalize winner</button>
+      <label>Quality rating 0–100 (owner) <input name="rating" type="number" min="0" max="100" value="90" /></label>
+      <button class="btn" type="button" id="settleBtn">Confirm delivery &amp; settle (owner)</button>
+      <p class="muted">Award public-decrypts only the winner index. Prices, scores and weights never leave ciphertext.</p>
+    </form>
+
+    <div id="log" class="log" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <h2>For AI agents: MCP</h2>
+    <p>BlindAward ships an MCP server so an agent can open tenders, quote, award and settle
+    without a human in the loop — bounded by the owner's encrypted mandate.</p>
+    <pre>BLINDAWARD_ROLE=agent npm run mcp
+# tools: blindaward_status · blindaward_create_tender
+#        blindaward_submit_quote · blindaward_close_and_award
+#        blindaward_confirm_delivery</pre>
+  </section>
+</main>
+
+<footer>
+  <p>BlindAward · Zama Protocol FHE · BNB Smart Chain testnet · Settlement token: official cUSDCMock (ERC-7984).
+  <span id="contractLink"></span></p>
+</footer>
+
+</body>
+</html>
