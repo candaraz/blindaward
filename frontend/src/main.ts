@@ -5,6 +5,7 @@ import { web } from '@zama-fhe/sdk/web';
 import { bscTestnet } from '@zama-fhe/sdk/chains';
 import { BLINDAWARD_ADDRESS, C_USDC_MOCK, RPC_URL, EXPLORER } from './config';
 import { renderReplay } from './replay';
+import { renderJourney } from './journey';
 
 const ABI = [
   'function mandateCount() view returns (uint256)',
@@ -74,6 +75,7 @@ loadLive();
 // Judge replay: read-only rendering of the 27 Dec 2026 testnet evidence.
 // No wallet, no live decryption — see replay.ts for the hardcoded data.
 renderReplay($('#replayBody'), EXPLORER);
+renderJourney($('#journeyBody'));
 
 // Tabs
 document.querySelectorAll('.tab').forEach((tab) => {
