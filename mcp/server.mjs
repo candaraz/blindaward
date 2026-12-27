@@ -4,8 +4,11 @@
 // The agent key is loaded from a file OUTSIDE the repo (BLINDAWARD_WALLETS,
 // default ~/.private/bnb-privacy-zama/wallets.json) and the role from
 // BLINDAWARD_ROLE (default "agent"). The server refuses to sign on any chain
-// other than BSC testnet (97). Encrypted inputs are produced with the Zama SDK;
-// plaintext values exist only in this process, never on-chain.
+// other than BSC testnet (97). Encrypted inputs are produced with the Zama SDK.
+// Honest limit: plaintext cap/weights/price/rating pass through the MCP tool
+// arguments, so the host LLM and its logs see them — the agent necessarily
+// knows the values it encrypts. What stays hidden on-chain is everyone else's
+// values (owner limits, other vendors' quotes, scores, reputation).
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -41,6 +44,8 @@ server.tool(
     };
     if (tenderId !== undefined) {
       const t = await award.getTender(tenderId);
+      const [processed, total] = await award.awardProgress(tenderId);
+      const STATES = ['Open', 'Awarding', 'Awarded', 'Delivered', 'Settled', 'Refunded', 'NoWinner', 'Cancelled'];
       out.tender = {
         mandateId: String(t.mandateId),
         owner: t.owner,
@@ -49,7 +54,10 @@ server.tool(
         maxDeliveryDays: String(t.maxDeliveryDays),
         quoteDeadline: String(t.quoteDeadline),
         state: Number(t.state),
+        stateName: STATES[Number(t.state)],
         quoteCount: String(t.quoteCount),
+        awardProcessed: String(processed),
+        awardTotal: String(total),
         winner: t.winner,
       };
     }
@@ -78,9 +86,12 @@ server.tool(
       ['euint16', a.weightSpeed],
     ]);
     const specHash = ethers.keccak256(ethers.toUtf8Bytes(a.spec));
+    // Delivery window matches the quoted max delivery days (v1 hardcoded 1 day,
+    // which could refund an honest winner quoting up to maxDeliveryDays).
+    const deliveryWindowSeconds = a.maxDeliveryDays * 86_400;
     const tx = await award.createTender(
       a.mandateId, handles[0], handles[1], handles[2], handles[3], inputProof,
-      specHash, a.quoteWindowSeconds, 86_400, 3600, a.maxDeliveryDays,
+      specHash, a.quoteWindowSeconds, deliveryWindowSeconds, 3600, a.maxDeliveryDays,
     );
     const receipt = await tx.wait();
     return text({ tenderId: String((await award.tenderCount()) - 1n), tx: receipt.hash });
@@ -108,11 +119,18 @@ server.tool(
 
 server.tool(
   'blindaward_close_and_award',
-  'After the quote deadline: compute the award homomorphically, public-decrypt only the winner index, and finalize on-chain with the KMS proof.',
+  'After the quote deadline: drive the batched homomorphic award (2 quotes per tx, permissionless) until Awarded, public-decrypt only the winner index + hasWinner, and finalize on-chain with the KMS proof.',
   { tenderId: z.number().int().nonnegative() },
   async ({ tenderId }) => {
-    const tx = await award.closeAndAward(tenderId);
-    const receipt = await tx.wait();
+    const batchTxs = [];
+    for (let i = 0; i < 10; i++) {
+      const t = await award.getTender(tenderId);
+      const state = Number(t.state);
+      if (state === 2) break; // Awarded
+      if (state !== 0 && state !== 1) throw new Error(`tender state ${state} cannot be awarded`);
+      const receipt = await (await award.closeAndAward(tenderId)).wait();
+      batchTxs.push(receipt.hash);
+    }
     const [idxHandle, hasHandle] = await award.awardHandles(tenderId);
     const pub = await sdk.decryption.decryptPublicValues([idxHandle, hasHandle]);
     const idx = Number(pub.clearValues[idxHandle].value ?? pub.clearValues[idxHandle]);
@@ -122,7 +140,7 @@ server.tool(
     const t = await award.getTender(tenderId);
     return text({
       tenderId,
-      closeTx: receipt.hash,
+      batchTxs,
       finalizeTx: finReceipt.hash,
       hasWinner: has,
       winnerIndex: idx,

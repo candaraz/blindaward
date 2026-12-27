@@ -1,0 +1,336 @@
+{
+  "at": "2026-12-27T07:44:02.230Z",
+  "chainId": 97,
+  "blindAward": "0x63D189d0144C36d6c18CBe8aADC58aa00E090D85",
+  "purpose": "8-quote (MAX_QUOTES) closeAndAward/finalizeWinner gas+HCU risk measurement",
+  "mandateChoice": "reuse mandate 0 (remaining 4100 from 3-quote E2E, per-tender cap 1000); tender cap 1000",
+  "mandateId": "0",
+  "tenderId": "1",
+  "params": {
+    "cap": 1000,
+    "weights": {
+      "price": 50,
+      "quality": 20,
+      "speed": 30
+    },
+    "maxDeliveryDays": 30,
+    "quoteWindowSeconds": 900,
+    "deliveryWindowSeconds": 86400,
+    "disputeWindowSeconds": 3600,
+    "reputationAssumed": 50
+  },
+  "quotesPlaintext": [
+    {
+      "index": 0,
+      "price": 950,
+      "deliveryDays": 20,
+      "eligible": true,
+      "priceScore": 0,
+      "speedScore": 33,
+      "score": 1990
+    },
+    {
+      "index": 1,
+      "price": 700,
+      "deliveryDays": 25,
+      "eligible": true,
+      "priceScore": 2,
+      "speedScore": 16,
+      "score": 1580
+    },
+    {
+      "index": 2,
+      "price": 850,
+      "deliveryDays": 7,
+      "eligible": true,
+      "priceScore": 1,
+      "speedScore": 76,
+      "score": 3330
+    },
+    {
+      "index": 3,
+      "price": 1200,
+      "deliveryDays": 2,
+      "eligible": false,
+      "priceScore": 0,
+      "speedScore": 93,
+      "score": 3790
+    },
+    {
+      "index": 4,
+      "price": 600,
+      "deliveryDays": 35,
+      "eligible": false,
+      "priceScore": 3,
+      "speedScore": 0,
+      "score": 1150
+    },
+    {
+      "index": 5,
+      "price": 780,
+      "deliveryDays": 10,
+      "eligible": true,
+      "priceScore": 1,
+      "speedScore": 66,
+      "score": 3030
+    },
+    {
+      "index": 6,
+      "price": 920,
+      "deliveryDays": 4,
+      "eligible": true,
+      "priceScore": 0,
+      "speedScore": 86,
+      "score": 3580
+    },
+    {
+      "index": 7,
+      "price": 500,
+      "deliveryDays": 28,
+      "eligible": true,
+      "priceScore": 3,
+      "speedScore": 6,
+      "score": 1330
+    }
+  ],
+  "expectedWinnerIndex": 6,
+  "evidence": [
+    {
+      "label": "fund vendor0",
+      "tx": "0x4d58156781fe8daf4149876e6369856039cdb2b1e20b47ade90ec64a1dbc337e",
+      "block": 150880622,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund vendor1",
+      "tx": "0x44ef0f911386cb0e653fe320b7889d1f4cded4b63519772fdf0a447fbf82094c",
+      "block": 150880633,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund vendor2",
+      "tx": "0xebe6b3ff2350513adb9afad543e36f6cac5a14414aed642adab2d51346ecfb7d",
+      "block": 150880644,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund vendor3",
+      "tx": "0x039654f291cdf9b583551caf49f8d1ea477340769059fdadeabb0425de7aed1e",
+      "block": 150880654,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund vendor4",
+      "tx": "0x70c685cf793b95cc48e9175e8cda58c9436d78dd7b369e30d341372232595eac",
+      "block": 150880665,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund vendor5",
+      "tx": "0x4a6e22b43a38e897eb6e746cd2d89e0b2396f416391a4a34d1f80f2666f61ea6",
+      "block": 150880675,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund vendor6",
+      "tx": "0x50ca7fd35c98dcd1802d448a3f3ffa76385225bad4363b35f9f3a8b45a59a5e7",
+      "block": 150880686,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund vendor7",
+      "tx": "0x26bcc2c9cb84308f7c742ad4a38748e7b4ae307e077dace2768b0faad489e32a",
+      "block": 150880697,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund agent topup",
+      "tx": "0xa58828c7e5334e8fd9840c0b21cf23be0eb3a47703a1ec5e0f61daea9a324c83",
+      "block": 150880708,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "createTender",
+      "tx": "0x686e897e99f998e67501f3e158426152d23477a83638dbeb08cc83243d5b6294",
+      "block": 150880766,
+      "gasUsed": "897947"
+    },
+    {
+      "label": "quote vendor0",
+      "tx": "0x9138e9c7543eb72991d1d51882de020eca16b115c77c721daa2e3a6a7176a4b2",
+      "block": 150880821,
+      "gasUsed": "620203"
+    },
+    {
+      "label": "quote vendor1",
+      "tx": "0x4a51fcf54f5e0401b778e32ce0d577d64705849da0cba74bfabee77e798b4fcc",
+      "block": 150880871,
+      "gasUsed": "603091"
+    },
+    {
+      "label": "quote vendor2",
+      "tx": "0x59efc1dd8d73f81b50acaeb7de3fc7f810c2478d38e46b8032ee7ca39a94e3b7",
+      "block": 150880925,
+      "gasUsed": "603091"
+    },
+    {
+      "label": "quote vendor3",
+      "tx": "0x65cc62bafab8895dbcd554789a3c74debc70879724e1fe05ea5fe065221a8b7f",
+      "block": 150880976,
+      "gasUsed": "603103"
+    },
+    {
+      "label": "quote vendor4",
+      "tx": "0x02ee90ed8f50a28caca15ddca877f04b434509944a35497c7c03189de5d6e9c2",
+      "block": 150881031,
+      "gasUsed": "603091"
+    },
+    {
+      "label": "quote vendor5",
+      "tx": "0xcf3c82f8a5a4b485e5f3503625dbd3491fedc7423af13c3ae60ffb1d6cd7b137",
+      "block": 150881087,
+      "gasUsed": "603091"
+    },
+    {
+      "label": "quote vendor6",
+      "tx": "0xb86d29183945c9a70a1d9b4d049b86a484fa8bfbc415cd1d673051f6a3401a56",
+      "block": 150881137,
+      "gasUsed": "603091"
+    },
+    {
+      "label": "quote vendor7",
+      "tx": "0x6a8910e57ff8699112a0a6db2bc83220a1bf061dec996f25e44fa56324532ceb",
+      "block": 150881191,
+      "gasUsed": "603103"
+    }
+  ],
+  "timingsMs": {
+    "decryptMandateBefore": 4794,
+    "fund vendor0": 4817,
+    "fund vendor1": 4694,
+    "fund vendor2": 4735,
+    "fund vendor3": 4699,
+    "fund vendor4": 4794,
+    "fund vendor5": 4854,
+    "fund vendor6": 4831,
+    "fund vendor7": 4781,
+    "fund agent topup": 4837,
+    "encryptTender": 20600,
+    "createTender": 5795,
+    "encrypt quote0": 18441,
+    "quote vendor0": 6410,
+    "encrypt quote1": 17006,
+    "quote vendor1": 4847,
+    "encrypt quote2": 19544,
+    "quote vendor2": 5103,
+    "encrypt quote3": 17991,
+    "quote vendor3": 4920,
+    "encrypt quote4": 18612,
+    "quote vendor4": 6767,
+    "encrypt quote5": 18596,
+    "quote vendor5": 2401,
+    "encrypt quote6": 20608,
+    "quote vendor6": 5813,
+    "encrypt quote7": 19271,
+    "quote vendor7": 5090
+  },
+  "checks": {
+    "mandateRemainingBefore": "4100",
+    "quoteCount": 8,
+    "closeAndAwardEstimateError": "execution reverted (unknown custom error)",
+    "closeAndAwardError": "transaction execution reverted",
+    "closeAndAwardTxHash": "0xa354ec209c07575a2f391ee6636576047a798814ef5319dab8961846a7220425",
+    "stateAfterCloseFailure": 0,
+    "quoteCountAfterCloseFailure": 8,
+    "mandateRemainingAfterFailedAward": "3100",
+    "tender1State": 0,
+    "tender1QuoteCount": 8,
+    "tender1Winner": "0x0000000000000000000000000000000000000000"
+  },
+  "balances": {
+    "ownerBefore": "0.0894144947",
+    "ownerAfter": "0.0703955947",
+    "agentAfter": "0.004416024125"
+  },
+  "vendors": [
+    {
+      "index": 0,
+      "address": "0xdA6137c16DB216A36D92dA8cA4f1eC192b69D7B0"
+    },
+    {
+      "index": 1,
+      "address": "0x7F37C4A2Fd14c538784c93Ad5d681f3d1e80349E"
+    },
+    {
+      "index": 2,
+      "address": "0xa4999Ccfd5486937D2DdCA672AB529c6c7a89B60"
+    },
+    {
+      "index": 3,
+      "address": "0xBD7A95282e74A837b990258a61E93dE073fA05E9"
+    },
+    {
+      "index": 4,
+      "address": "0x4D016a20735f8F691659593E19819a4e4a8edAC2"
+    },
+    {
+      "index": 5,
+      "address": "0xc5F6D70ad8678373967bEfF9844f29fe0d025626"
+    },
+    {
+      "index": 6,
+      "address": "0x5A77882CB5cA1cCB1E8Dcb421808c68414f92696"
+    },
+    {
+      "index": 7,
+      "address": "0x1716fcbB65BE968F9f201a7bAb7F4F5Ab8c567dB"
+    }
+  ],
+  "quoteDeadline": 1798358414,
+  "verdict": "NOT SAFE at 8 quotes: closeAndAward reverts HCUTransactionLimitExceeded (tx 0xa354ec209c07575a2f391ee6636576047a798814ef5319dab8961846a7220425, gasUsed 1,778,575). Measured 3-quote close = 16,641,486/20,000,000 HCU, so current scoring supports at most 3 quotes per tender. finalizeWinner not reached at 8 (3-quote finalize gas 455,847, HCU 0). Recommend MAX_QUOTES=3 for current code, or redesign scoring (cheaper speedScore without mulDiv, scalar/plaintext weights, batched award across txs) + Open-tender cancel/refund path before claiming 8. No contract change/redeploy made.",
+  "closeAndAwardFailure": {
+    "tx": "0xa354ec209c07575a2f391ee6636576047a798814ef5319dab8961846a7220425",
+    "block": 150882779,
+    "status": 0,
+    "gasUsed": "1778575",
+    "gasLimit": "15000000",
+    "estimateGasError": "execution reverted (unknown custom error)",
+    "revertData": "0x77e3c293",
+    "revertError": "HCUTransactionLimitExceeded()",
+    "revertSelectorProof": "keccak256(\"HCUTransactionLimitExceeded()\")[0:4] = 0x77e3c293; error exists in HCULimit ABI (@fhevm/host-contracts-cleartext CleartextHCULimit)",
+    "note": "Not out-of-gas: gasUsed 1,778,575 << gasLimit 15,000,000 and block gasLimit ~99M. Deterministic HCU revert; retrying identical closeAndAward will revert identically."
+  },
+  "hcuAnalysis": {
+    "onChainLimits": {
+      "hcuLimitContract": "0x7bDfa66E82659de3e47C6bc69E97B82f7142441E",
+      "getMaxHCUPerTx": 20000000,
+      "getMaxHCUDepthPerTx": 5000000,
+      "executor": "0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08",
+      "executorVersion": "FHEVMExecutor v0.6.0",
+      "hcuLimitVersion": "HCULimit v0.5.0"
+    },
+    "measured3QuoteClose": {
+      "tx": "0x0bfe03dfaafdb09618233ef280e7834832fa8b51a2037fafddb37b9ed690150c",
+      "gasUsed": 1703394,
+      "globalHCU": 16641486,
+      "maxDepthHCU": 3664032,
+      "method": "@fhevm/hardhat-plugin-v3 computeReceiptHCU over executor operator events with vendored operatorsPrices"
+    },
+    "measuredFinalize3Quote": {
+      "tx": "0x83da8c674f720ed10ed1c92212109121b8a53481c6290a1d28ec5a6bc37d7af2",
+      "gasUsed": 455847,
+      "globalHCU": 0,
+      "note": "finalizeWinner does no FHE arithmetic (KMS checkSignatures only); cost independent of quote count, but NOT measured at 8 because award never computed"
+    },
+    "perQuoteMarginalHCUApprox": 5540000,
+    "projectedGlobalHCU": {
+      "quotes3": 16641486,
+      "quotes4": 22180000,
+      "quotes8": 44360000
+    },
+    "dominantCostsPerQuote": "FHE.mulDiv speedScore ~1,921,000 HCU (scalar euint64) + 3x FHE.mul encrypted weight x score 596,000 each = 1,788,000; together ~67% of per-quote HCU",
+    "conclusion": "With current scoring, 3 quotes = 16.64M/20M HCU (83% of cap); a 4th quote projects ~22.2M > 20M cap. MAX_QUOTES=8 is unreachable; even 4 quotes would revert. Safe cap for current code = 3."
+  },
+  "stuckTenderWarning": "Tender 1 remains Open with 8 quotes; closeAndAward deterministically reverts (HCU), finalizeWinner requires Awarded, refundOnNoDelivery requires Awarded. No cancel/refund path exists for an Open tender, so the reserved cap 1000 stays locked in mandate accounting (remaining 3100) and the escrowed 1000 cUSDCMock cannot be recovered through the current contract. Testnet mock funds only.",
+  "reconciledAt": "2026-12-27T08:02:40.614Z"
+}

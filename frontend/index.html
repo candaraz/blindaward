@@ -21,18 +21,25 @@
     <h1>The best bid wins.<br/>Nobody sees the bids.</h1>
     <p class="lede">An owner delegates an <strong>encrypted budget</strong> to an AI procurement agent.
     Vendors submit <strong>encrypted quotes</strong>. The contract scores price, quality and speed
-    homomorphically — with the owner's <strong>encrypted preferences</strong> and each vendor's
+    homomorphically — with the agent's <strong>encrypted preference weights</strong> and each vendor's
     <strong>encrypted reputation</strong> — then settles in confidential tokens.
-    Only the winner's identity is ever revealed.</p>
+    The only values publicly decrypted are the winner index and whether a winner exists;
+    the winning price is decryptable by the owner and winner only.</p>
     <div class="hero-grid">
-      <div class="card"><h3>Secret preferences</h3><p>Weights stay encrypted, so vendors can't game the scoring formula.</p></div>
-      <div class="card"><h3>Secret quotes &amp; cap</h3><p>No collusion, no quote anchored to the budget, no front-running.</p></div>
-      <div class="card"><h3>Private reputation</h3><p>Quality history compounds on-chain without exposing a vendor's book.</p></div>
-      <div class="card"><h3>Bounded agent</h3><p>The agent spends inside an encrypted mandate it cannot read or exceed.</p></div>
+      <div class="card"><h3>Secret preferences</h3><p>Weights stay encrypted on-chain, so vendors can't read the scoring formula. The agent knows the weights it submitted.</p></div>
+      <div class="card"><h3>Secret quotes &amp; cap</h3><p>Quotes and cap stay encrypted, so bids can't anchor to the budget. Off-chain collusion and probing via repeated tenders remain possible — see limits.</p></div>
+      <div class="card"><h3>Private reputation</h3><p>Quality history compounds on-chain without exposing a vendor's book. Reputation can be farmed with self-tenders; it is a signal, not identity.</p></div>
+      <div class="card"><h3>Bounded agent</h3><p>The agent cannot exceed the owner's encrypted mandate. It does know the plaintexts it encrypts (requested cap, weights).</p></div>
     </div>
     <p class="honest">Honest limits: addresses, timing, quote count and the winner are public.
-    Values — cap, weights, prices, scores, reputation, settlement amount — stay encrypted.
-    Testnet prototype, mock tokens, unaudited.</p>
+    Cap, weights, prices, scores, reputation and settlement amount stay encrypted on-chain —
+    but award outcomes are an oracle: repeated tenders can binary-search the owner's limits,
+    and the agent knows every plaintext it encrypts. Quoted delivery days are a scoring signal,
+    not an enforced SLA; there is a confirmation window, not a dispute/arbitration mechanism.
+    The price score is coarse (buckets of 128 units, max 7 at a 1000 cap) next to the 0–100
+    quality/speed terms. Testnet prototype, unaudited. Settlement uses cUSDCMock/USDCMock — Zama's
+    official BSC-testnet mock tokens, not USDC/cUSDT and with no monetary value.
+    Mainnet would use a production ERC-7984 confidential token.</p>
   </section>
 
   <section class="panel" id="livePanel">
@@ -41,14 +48,29 @@
     <div id="tenderList"></div>
   </section>
 
+  <section class="panel" id="evidencePanel">
+    <h2>v2 testnet evidence</h2>
+    <div id="evidenceBody"><p>BlindAward <strong>v2</strong> <a href="https://testnet.bscscan.com/address/0x620D9870af88C231F5DAcB9447676c5F30e0d7E7" target="_blank" rel="noreferrer">0x620D9870af88C231F5DAcB9447676c5F30e0d7E7</a>
+    (deploy <a href="https://testnet.bscscan.com/tx/0x82cc06dde479277546d8ff7a7ff25f0e7bbb0115a72ef88b1cf5a6776dea7a5d" target="_blank" rel="noreferrer">0x82cc06dd…7a5d</a>, block 150883769). Batched award: 2 quotes/tx,
+    each batch ≈5.05M HCU of the 20M cap (depth ≈1.40M of 5M).</p>
+    <p><strong>8-quote tender</strong> (the case that reverted on v1): award in 4 batches — batch 1 (2/8, HCU 5,050,548, gas 1,298,204) <a href="https://testnet.bscscan.com/tx/0x8aaf5bc44973f3a19b3c455a52a1989dda0300f107227e97d2d7d00caa30ae05" target="_blank" rel="noreferrer">0x8aaf5bc4…ae05</a> · batch 2 (4/8, HCU 5,050,452, gas 1,185,515) <a href="https://testnet.bscscan.com/tx/0xaa4d0387d5f64a0ab0294c9e52fdf325b895ca1eff0b7efecfaa25aa1528f59d" target="_blank" rel="noreferrer">0xaa4d0387…f59d</a> · batch 3 (6/8, HCU 5,050,452, gas 1,185,511) <a href="https://testnet.bscscan.com/tx/0x17dd4066c4985e077a8b4309bced622dbea36ad907b40cccffc2d753415cb9e2" target="_blank" rel="noreferrer">0x17dd4066…b9e2</a> · batch 4 (8/8, HCU 5,050,452, gas 1,246,485) <a href="https://testnet.bscscan.com/tx/0x880bff7ed5fa4f018b1281748b2e0655bc12f8f50b7e73af76458337f4854a1d" target="_blank" rel="noreferrer">0x880bff7e…4a1d</a> —
+    then finalize <a href="https://testnet.bscscan.com/tx/0xfcef279dad0e684d5d403484193480d4e82075f7596a5a5d9a9e467367520e1d" target="_blank" rel="noreferrer">0xfcef279d…0e1d</a> (winner index 6) and settlement <a href="https://testnet.bscscan.com/tx/0x24f4519188ac9fb6a16e555fa61f4b669152fbd3e608492d0a9c7d03c5eee66a" target="_blank" rel="noreferrer">0x24f45191…e66a</a>
+    (920 mock units, mandate remaining 3180 after 80 refund, winner reputation 50→57).</p>
+    <p><strong>3-quote tender</strong>: winner index 1, settlement 900 mock units, mandate remaining 4100,
+    reputation 50→60, owner blocked from decrypting the losing quote, auditor blocked before grant
+    and able to decrypt the cap after. Full tx list + checks: <code>e2e-evidence.json</code> in the repo.
+    v1 history (incl. its 8-quote HCU failure) is preserved in <code>deployment-v1.json</code>,
+    <code>e2e-evidence-v1.json</code> and <code>eight-quote-evidence.json</code>.</p></div>
+  </section>
+
   <section class="panel">
     <h2>Who can decrypt what</h2>
     <div class="table-wrap"><table>
       <thead><tr><th>Data</th><th>Owner</th><th>Agent</th><th>Vendor</th><th>Auditor*</th><th>Public</th></tr></thead>
       <tbody>
         <tr><td>Mandate budget / remaining</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-        <tr><td>Tender cap</td><td>✓</td><td>—</td><td>—</td><td>grant</td><td>—</td></tr>
-        <tr><td>Preference weights</td><td>—</td><td>—</td><td>—</td><td>grant</td><td>—</td></tr>
+        <tr><td>Tender cap</td><td>✓</td><td>requested*</td><td>—</td><td>grant</td><td>—</td></tr>
+        <tr><td>Preference weights</td><td>—</td><td>plaintext*</td><td>—</td><td>grant</td><td>—</td></tr>
         <tr><td>Own quote</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
         <tr><td>Losing quotes</td><td>—</td><td>—</td><td>own only</td><td>—</td><td>—</td></tr>
         <tr><td>Winning price</td><td>✓</td><td>—</td><td>winner</td><td>grant</td><td>—</td></tr>
@@ -56,7 +78,10 @@
         <tr><td>Winner index</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
       </tbody>
     </table></div>
-    <p class="muted">*Auditor access is an explicit, irreversible ACL grant by the owner, per tender.</p>
+    <p class="muted">*The agent knows the plaintexts it encrypts (requested cap and weights); the effective
+    cap may be clamped lower by the owner's encrypted limits, which the agent cannot read directly —
+    though repeated tenders can probe them through award outcomes. Auditor access is an explicit,
+    irreversible ACL grant by the owner, per tender.</p>
   </section>
 
   <section class="panel" id="actionsPanel">
@@ -103,10 +128,12 @@
 
     <form class="tabpage" id="tab-award">
       <label>Tender ID <input name="tenderId" type="number" min="0" value="0" required /></label>
-      <button class="btn primary" type="submit">Close, award &amp; finalize winner</button>
+      <button class="btn primary" type="submit">Close, award (batched) &amp; finalize winner</button>
       <label>Quality rating 0–100 (owner) <input name="rating" type="number" min="0" max="100" value="90" /></label>
       <button class="btn" type="button" id="settleBtn">Confirm delivery &amp; settle (owner)</button>
-      <p class="muted">Award public-decrypts only the winner index. Prices, scores and weights never leave ciphertext.</p>
+      <p class="muted">Award scores 2 quotes per transaction (v2 batched award, under the FHEVM HCU cap;
+      anyone may drive the batches) and public-decrypts only the winner index + hasWinner.
+      Prices, scores and weights never leave ciphertext.</p>
     </form>
 
     <div id="log" class="log" aria-live="polite"></div>

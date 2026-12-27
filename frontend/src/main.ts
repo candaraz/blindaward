@@ -13,13 +13,15 @@ const ABI = [
   'function createTender(uint256,bytes32,bytes32,bytes32,bytes32,bytes,bytes32,uint64,uint64,uint64,uint64) returns (uint256)',
   'function submitQuote(uint256,bytes32,bytes32,bytes)',
   'function closeAndAward(uint256)',
+  'function awardProgress(uint256) view returns (uint256,uint256)',
+  'function cancelTender(uint256)',
   'function awardHandles(uint256) view returns (bytes32,bytes32)',
   'function finalizeWinner(uint256,uint64,bool,bytes)',
   'function submitDelivery(uint256,bytes32)',
   'function confirmAndSettle(uint256,bytes32,bytes)',
 ];
 const TOKEN_ABI = ['function setOperator(address,uint48)'];
-const STATES = ['Open', 'Awarded', 'Delivered', 'Settled', 'Refunded', 'NoWinner'];
+const STATES = ['Open', 'Awarding', 'Awarded', 'Delivered', 'Settled', 'Refunded', 'NoWinner', 'Cancelled'];
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 const logEl = $('#log');
@@ -109,7 +111,29 @@ $('#connectBtn').addEventListener('click', () => connect().catch((e) => log(e.me
 async function ensureReady() {
   if (!deployed) throw new Error('Contract not deployed yet.');
   if (!signer || !sdk) await connect();
+  // Re-check chain + account before EVERY transaction: the user may have
+  // switched networks/accounts after connecting (v1 only checked at connect).
+  const provider = signer!.provider as ethers.BrowserProvider;
+  const network = await provider.getNetwork();
+  if (network.chainId !== 97n) {
+    signer = null;
+    sdk = null;
+    throw new Error(`Refusing to sign: wallet is on chain ${network.chainId}, not BSC testnet (97). Switch networks and reconnect.`);
+  }
+  const current = await signer!.getAddress();
+  if (current.toLowerCase() !== account.toLowerCase()) {
+    signer = null;
+    sdk = null;
+    throw new Error('Wallet account changed since connect. Reconnect and retry.');
+  }
   return { signer: signer!, sdk: sdk!, award: new ethers.Contract(BLINDAWARD_ADDRESS, ABI, signer!) };
+}
+
+// Invalidate the session immediately if the wallet switches chain/account.
+const injected = (window as any).ethereum;
+if (injected?.on) {
+  injected.on('chainChanged', () => { signer = null; sdk = null; log('Wallet chain changed — reconnect on BSC testnet (97) before signing.', true); });
+  injected.on('accountsChanged', () => { signer = null; sdk = null; log('Wallet account changed — reconnect before signing.', true); });
 }
 
 async function encrypt(values: Array<[string, number]>) {
@@ -168,9 +192,12 @@ $('#tab-agent').addEventListener('submit', (ev) => {
       ['euint16', num(fd, 'wS')],
     ]);
     const specHash = ethers.keccak256(ethers.toUtf8Bytes(String(fd.get('spec'))));
+    // Delivery window = maxDays * 86400 (v1 hardcoded 1 day, which could refund
+    // an honest winner whose quote allowed up to maxDays).
+    const maxDays = num(fd, 'maxDays');
     return award.createTender(
       num(fd, 'mandateId'), handles[0], handles[1], handles[2], handles[3], inputProof,
-      specHash, num(fd, 'quoteWindow'), 86_400, 3600, num(fd, 'maxDays'),
+      specHash, num(fd, 'quoteWindow'), maxDays * 86_400, 3600, maxDays,
     );
   });
 });
@@ -202,8 +229,20 @@ $('#tab-award').addEventListener('submit', (ev) => {
   const fd = formData('#tab-award');
   const tenderId = num(fd, 'tenderId');
   run('Close & award', async () => {
+    // v2 award is batched (2 quotes/tx) to stay under the FHEVM HCU cap;
+    // drive batches until the tender reaches Awarded (state 2). Anyone may
+    // call closeAndAward; chain/account are re-checked before each batch tx.
+    for (let i = 0; i < 10; i++) {
+      const { award } = await ensureReady();
+      const t = await award.getTender(tenderId);
+      const state = Number(t[8]);
+      if (state === 2) break;
+      if (state !== 0 && state !== 1) throw new Error(`Tender state ${STATES[state]} cannot be awarded.`);
+      const receipt = await (await award.closeAndAward(tenderId)).wait();
+      const [processed, total] = await award.awardProgress(tenderId);
+      log(`Award batch ${processed}/${total} quotes scored ✓ ${EXPLORER}/tx/${receipt.hash}`);
+    }
     const { sdk, award } = await ensureReady();
-    await (await award.closeAndAward(tenderId)).wait();
     const [idxHandle, hasHandle] = await award.awardHandles(tenderId);
     const pub = await sdk.decryption.decryptPublicValues([idxHandle, hasHandle]);
     const idx = Number((pub.clearValues as any)[idxHandle].value ?? (pub.clearValues as any)[idxHandle]);

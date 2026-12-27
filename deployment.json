@@ -1,11 +1,12 @@
 {
+  "version": "v2",
   "network": "bscTestnet",
   "chainId": 97,
-  "blindAward": "0x63D189d0144C36d6c18CBe8aADC58aa00E090D85",
+  "blindAward": "0x620D9870af88C231F5DAcB9447676c5F30e0d7E7",
   "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
   "tokenDecimals": 6,
   "deployer": "0x385a3fb4830F6ea39eE58c21271BbA2d59346E84",
-  "deployTx": "0x0b8575f2027c7558c4dfbc153e76cbaf41aac9f9b31cc54ae1180682df5a028a",
-  "deployBlock": 150872184,
-  "deployedAt": "2026-12-27T06:40:45.781Z"
+  "deployTx": "0x82cc06dde479277546d8ff7a7ff25f0e7bbb0115a72ef88b1cf5a6776dea7a5d",
+  "deployBlock": 150883769,
+  "deployedAt": "2026-12-27T08:07:50.686Z"
 }

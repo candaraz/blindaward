@@ -12,33 +12,60 @@ interface IERC7984 {
     function isOperator(address holder, address spender) external view returns (bool);
 }
 
-/// @title BlindAward — multi-criteria confidential procurement awards for AI agents.
+/// @title BlindAward v2 — multi-criteria confidential procurement awards for AI agents.
 /// @notice An owner escrows an encrypted budget and delegates it to an AI agent under an
 ///         encrypted mandate. The agent opens tenders with encrypted preference weights
 ///         (price / quality / speed). Vendors submit encrypted quotes. The contract scores
 ///         every quote homomorphically — using each vendor's encrypted on-chain reputation —
 ///         and awards the best eligible quote without revealing the cap, the weights, any
-///         quote, any score, or any reputation. Only the winner index is publicly decrypted.
-///         Settlement moves ERC-7984 confidential tokens; amounts stay encrypted.
+///         quote, any score, or any reputation. Only the winner index and the hasWinner
+///         flag are publicly decrypted. Settlement moves ERC-7984 confidential tokens;
+///         amounts stay encrypted.
 /// @dev Amounts (budget, caps, prices) are denominated in whole token units (e.g. 750 = 750 cUSDC).
-///      Settlement multiplies by 10**tokenDecimals. Scoring saturates the price term at
-///      MAX_SCORED_PRICE units so the three score terms share a comparable 0..100 scale.
+///      Settlement multiplies by 10**tokenDecimals.
+///
+///      v2 award is batched across transactions: v1 scored all quotes in one
+///      `closeAndAward` call, which exceeded the FHEVM per-transaction HCU limit
+///      (20M) already at 4 quotes (measured 16.64M HCU for 3 quotes on BSC testnet,
+///      ~5.54M marginal per quote; the 8-quote award reverted
+///      HCUTransactionLimitExceeded and the reserved cap was locked with no cancel
+///      path). v2 processes AWARD_BATCH_SIZE quotes per call, carrying the encrypted
+///      running best (score/index/hasWinner) and a plaintext cursor between calls,
+///      and adds an owner cancel/refund path for tenders stuck Open/Awarding.
+///
+///      Honest scoring scales: quality (reputation) and speed terms are 0..100.
+///      The price term is NOT: priceScore = min(cap - price, MAX_SCORED_PRICE) >> 7,
+///      i.e. 0..78 in buckets of 128 units, and at a cap of 1000 its maximum is 7.
+///      The price term is therefore much weaker than quality/speed at small caps;
+///      weights must be chosen with that in mind. Quoted deliveryDays is a scoring
+///      signal and an eligibility bound only — it is not an enforced SLA; the
+///      enforceable deadline is deliveryDeadline (quoteDeadline + deliveryWindow).
 contract BlindAward is ZamaBscConfig {
     uint64 public constant MAX_SCORED_PRICE = 10_000;
     uint64 public constant MAX_WEIGHT = 100;
     uint64 public constant DEFAULT_REPUTATION = 50;
-    uint256 public constant MAX_QUOTES = 8; // HCU depth bound for sequential scoring
+    uint256 public constant MAX_QUOTES = 8;
+    /// @notice Quotes scored per `closeAndAward` call. 2 keeps each award
+    ///         transaction far below the 20M global / 5M depth HCU caps even if
+    ///         operator prices rise; an 8-quote tender needs 4 calls.
+    uint256 public constant AWARD_BATCH_SIZE = 2;
+    /// @notice After quoteDeadline + this grace, the owner may cancel a tender
+    ///         still Open/Awarding and reclaim the reserved cap. The grace gives
+    ///         anyone time to run the permissionless award batches first.
+    uint64 public constant CANCEL_GRACE = 1 days;
 
     IERC7984 public immutable token;
     uint64 public immutable tokenScale; // 10**decimals of the settlement token
 
     enum TenderState {
-        Open,
-        Awarded,
+        Open, // accepting quotes until quoteDeadline
+        Awarding, // deadline passed; award batches in progress (cursor < quote count)
+        Awarded, // all quotes scored; winnerIndex/hasWinner publicly decryptable
         Delivered,
         Settled,
         Refunded,
-        NoWinner
+        NoWinner,
+        Cancelled // owner cancelled Open/Awarding after deadline + grace; cap refunded
     }
 
     struct Mandate {
@@ -61,9 +88,9 @@ contract BlindAward is ZamaBscConfig {
         address agent;
         bytes32 specHash;
         euint64 cap; // effective cap, whole units, encrypted
-        euint64 weightPrice;
-        euint64 weightQuality;
-        euint64 weightSpeed;
+        euint16 weightPrice; // clamped to <= MAX_WEIGHT at creation
+        euint16 weightQuality;
+        euint16 weightSpeed;
         uint64 maxDeliveryDays;
         uint64 quoteDeadline;
         uint64 deliveryDeadline;
@@ -71,8 +98,13 @@ contract BlindAward is ZamaBscConfig {
         TenderState state;
         Quote[] quotes;
         mapping(address => bool) hasQuoted;
-        euint64 winnerIndex; // publicly decryptable after award
-        ebool hasWinner; // publicly decryptable after award
+        // Batched-award running state, carried encrypted between closeAndAward
+        // calls. ACL is allowThis only until the final batch makes winnerIndex
+        // and hasWinner publicly decryptable; bestScore is never disclosed.
+        uint256 awardCursor; // quotes scored so far
+        euint16 bestScore;
+        euint64 winnerIndex; // running best index; publicly decryptable after award
+        ebool hasWinner; // running eligibility flag; publicly decryptable after award
         address winner; // set after public decryption is finalized on-chain
         bytes32 deliveryHash;
         uint64 deliveredAt;
@@ -88,7 +120,9 @@ contract BlindAward is ZamaBscConfig {
     event MandateRevoked(uint256 indexed mandateId);
     event TenderCreated(uint256 indexed tenderId, uint256 indexed mandateId, address indexed agent, bytes32 specHash, uint64 quoteDeadline);
     event QuoteSubmitted(uint256 indexed tenderId, address indexed vendor, uint256 quoteIndex);
+    event AwardBatchProcessed(uint256 indexed tenderId, uint256 processed, uint256 quoteCount);
     event AwardComputed(uint256 indexed tenderId, uint256 quoteCount);
+    event TenderCancelled(uint256 indexed tenderId);
     event WinnerFinalized(uint256 indexed tenderId, address indexed winner);
     event NoWinner(uint256 indexed tenderId);
     event DeliverySubmitted(uint256 indexed tenderId, bytes32 deliveryHash);
@@ -176,9 +210,11 @@ contract BlindAward is ZamaBscConfig {
     // ------------------------------------------------------------------ tender
 
     /// @notice Agent opens a tender. The effective cap is clamped homomorphically to
-    ///         min(requested, per-tender cap, mandate remaining) — the agent never learns
-    ///         the owner's limits and cannot exceed them. The clamped cap is reserved
-    ///         from the mandate until settlement/refund.
+    ///         min(requested, per-tender cap, mandate remaining), so the agent cannot
+    ///         exceed the owner's limits. The agent does know the plaintexts it
+    ///         encrypts (requested cap, weights), and repeated tenders can probe the
+    ///         owner's limits through award outcomes — see docs/THREAT-MODEL.md.
+    ///         The clamped cap is reserved from the mandate until settlement/refund.
     function createTender(
         uint256 mandateId,
         externalEuint64 encCap,
@@ -232,9 +268,9 @@ contract BlindAward is ZamaBscConfig {
         emit TenderCreated(tenderId, mandateId, msg.sender, specHash, t.quoteDeadline);
     }
 
-    function _clampedWeight(externalEuint16 enc, bytes calldata proof) internal returns (euint64) {
+    function _clampedWeight(externalEuint16 enc, bytes calldata proof) internal returns (euint16) {
         euint16 w = FHE.fromExternal(enc, proof);
-        return FHE.min(FHE.asEuint64(w), MAX_WEIGHT);
+        return FHE.min(w, uint16(MAX_WEIGHT));
     }
 
     /// @notice Vendor submits an encrypted quote. One quote per vendor per tender.
@@ -274,38 +310,66 @@ contract BlindAward is ZamaBscConfig {
 
     // ------------------------------------------------------------------ award
 
-    /// @notice After the quote deadline, score every quote homomorphically and mark the
-    ///         winner index (and whether a winner exists) publicly decryptable.
-    ///         score = wP * priceScore + wQ * reputation + wS * speedScore, each term on a
-    ///         0..100 scale, computed only for eligible quotes (price <= cap, days <= max).
-    ///         Ties keep the earlier quote. Losing quotes, scores and weights stay encrypted.
+    /// @notice After the quote deadline, score quotes homomorphically in batches of
+    ///         AWARD_BATCH_SIZE per call (permissionless: anyone may drive the award).
+    ///         The first call moves Open -> Awarding; each call advances the cursor;
+    ///         the final batch makes the winner index and hasWinner flag publicly
+    ///         decryptable and moves Awarding -> Awarded. Calling again after Awarded
+    ///         reverts BadState without touching state, and finalizeWinner is only
+    ///         reachable from Awarded, so a partial award can never be finalized.
+    ///         score = wP * priceScore + wQ * reputation + wS * speedScore for eligible
+    ///         quotes (price <= cap, days <= maxDeliveryDays). priceScore is 0..78
+    ///         (buckets of 128 units; max 7 at cap 1000 — see contract doc), while
+    ///         reputation and speedScore are 0..100. Ties keep the earlier quote.
+    ///         Losing quotes, scores and weights stay encrypted.
+    /// @dev Scoring runs in euint16: weights <= 100, priceScore <= 78, reputation
+    ///      <= 100 (50 at init, EMA of ratings clamped to <= 100), speedScore <= 100,
+    ///      so every product <= 10_000 and the sum <= 27_800 < 65_536 — casts are
+    ///      exact, no overflow. speedScore = floor(speedDiff * 100 / maxDeliveryDays)
+    ///      computed as scalar mul then scalar div (speedDiff <= 3650, so the product
+    ///      cannot overflow); this is exactly the v1 mulDiv result at lower HCU.
     function closeAndAward(uint256 tenderId) external {
         Tender storage t = _tenders[tenderId];
-        if (t.state != TenderState.Open) revert BadState();
-        if (block.timestamp <= t.quoteDeadline) revert DeadlineNotReached();
+        if (t.state == TenderState.Open) {
+            if (block.timestamp <= t.quoteDeadline) revert DeadlineNotReached();
+            t.bestScore = FHE.asEuint16(0);
+            t.winnerIndex = FHE.asEuint64(0);
+            t.hasWinner = FHE.asEbool(false);
+            t.awardCursor = 0;
+            t.state = TenderState.Awarding;
+        } else if (t.state != TenderState.Awarding) {
+            revert BadState();
+        }
 
-        euint64 bestScore = FHE.asEuint64(0);
-        euint64 bestIndex = FHE.asEuint64(0);
-        ebool hasWinner = FHE.asEbool(false);
+        euint16 bestScore = t.bestScore;
+        euint64 bestIndex = t.winnerIndex;
+        ebool hasWinner = t.hasWinner;
 
-        for (uint256 i = 0; i < t.quotes.length; i++) {
+        uint256 end = t.awardCursor + AWARD_BATCH_SIZE;
+        if (end > t.quotes.length) end = t.quotes.length;
+        for (uint256 i = t.awardCursor; i < end; i++) {
             Quote storage q = t.quotes[i];
-            ebool eligible = FHE.and(FHE.le(q.price, t.cap), FHE.le(q.deliveryDays, t.maxDeliveryDays));
+            ebool priceOk = FHE.le(q.price, t.cap);
+            ebool daysOk = FHE.le(q.deliveryDays, t.maxDeliveryDays);
+            ebool eligible = FHE.and(priceOk, daysOk);
 
-            euint64 priceDiff = FHE.select(FHE.le(q.price, t.cap), FHE.sub(t.cap, q.price), FHE.asEuint64(0));
-            // ~0..78 scale (diff/128); shift avoids an expensive encrypted division.
-            euint64 priceScore = FHE.shr(FHE.min(priceDiff, MAX_SCORED_PRICE), 7);
+            euint64 priceDiff = FHE.select(priceOk, FHE.sub(t.cap, q.price), FHE.asEuint64(0));
+            // 0..78 (diff/128, saturated at MAX_SCORED_PRICE); shift avoids encrypted division.
+            euint16 priceScore = FHE.asEuint16(FHE.shr(FHE.min(priceDiff, MAX_SCORED_PRICE), 7));
             euint64 speedDiff = FHE.select(
-                FHE.le(q.deliveryDays, t.maxDeliveryDays),
+                daysOk,
                 FHE.sub(FHE.asEuint64(t.maxDeliveryDays), q.deliveryDays),
                 FHE.asEuint64(0)
             );
-            euint64 speedScore = t.maxDeliveryDays == 0
-                ? FHE.asEuint64(0)
-                : FHE.mulDiv(speedDiff, 100, t.maxDeliveryDays);
+            // maxDeliveryDays is 1..3650 (checked at creation), so no division by zero
+            // and the euint16 cast of speedDiff (<= maxDeliveryDays) is exact.
+            euint16 speedScore = FHE.div(FHE.mul(FHE.asEuint16(speedDiff), uint16(100)), uint16(t.maxDeliveryDays));
 
-            euint64 score = FHE.add(
-                FHE.add(FHE.mul(t.weightPrice, priceScore), FHE.mul(t.weightQuality, _reputation[q.vendor])),
+            euint16 score = FHE.add(
+                FHE.add(
+                    FHE.mul(t.weightPrice, priceScore),
+                    FHE.mul(t.weightQuality, FHE.asEuint16(_reputation[q.vendor]))
+                ),
                 FHE.mul(t.weightSpeed, speedScore)
             );
 
@@ -314,13 +378,43 @@ contract BlindAward is ZamaBscConfig {
             bestIndex = FHE.select(better, FHE.asEuint64(uint64(i)), bestIndex);
             hasWinner = FHE.or(hasWinner, eligible);
         }
+        t.awardCursor = end;
 
+        if (end < t.quotes.length) {
+            // Carry the encrypted running best into the next batch transaction.
+            t.bestScore = bestScore;
+            t.winnerIndex = bestIndex;
+            t.hasWinner = hasWinner;
+            FHE.allowThis(t.bestScore);
+            FHE.allowThis(t.winnerIndex);
+            FHE.allowThis(t.hasWinner);
+            emit AwardBatchProcessed(tenderId, end, t.quotes.length);
+            return;
+        }
+
+        t.bestScore = bestScore;
+        FHE.allowThis(t.bestScore);
         t.winnerIndex = FHE.makePubliclyDecryptable(bestIndex);
         t.hasWinner = FHE.makePubliclyDecryptable(hasWinner);
         FHE.allowThis(t.winnerIndex);
         FHE.allowThis(t.hasWinner);
         t.state = TenderState.Awarded;
         emit AwardComputed(tenderId, t.quotes.length);
+    }
+
+    /// @notice Owner escape hatch: cancel a tender still Open/Awarding once the quote
+    ///         deadline plus CANCEL_GRACE has passed, refunding the reserved cap to
+    ///         the mandate. This guarantees the cap can never stay locked forever if
+    ///         nobody drives the award batches. Impossible once Awarded (or later):
+    ///         from Awarded the normal finalize/delivery/refund paths apply.
+    function cancelTender(uint256 tenderId) external {
+        Tender storage t = _tenders[tenderId];
+        if (msg.sender != t.owner) revert NotOwner();
+        if (t.state != TenderState.Open && t.state != TenderState.Awarding) revert BadState();
+        if (block.timestamp <= t.quoteDeadline + CANCEL_GRACE) revert DeadlineNotReached();
+        t.state = TenderState.Cancelled;
+        _refundCapToMandate(t);
+        emit TenderCancelled(tenderId);
     }
 
     /// @notice Finalize the winner on-chain with the KMS-signed public decryption result.
@@ -520,6 +614,14 @@ contract BlindAward is ZamaBscConfig {
     function awardHandles(uint256 tenderId) external view returns (euint64 winnerIndex, ebool hasWinner) {
         Tender storage t = _tenders[tenderId];
         return (t.winnerIndex, t.hasWinner);
+    }
+
+    /// @notice Batched-award progress: quotes scored so far vs total quotes.
+    ///         The handles behind the running best stay allowThis-only until the
+    ///         final batch; this view exposes counts, never values.
+    function awardProgress(uint256 tenderId) external view returns (uint256 processed, uint256 total) {
+        Tender storage t = _tenders[tenderId];
+        return (t.awardCursor, t.quotes.length);
     }
 
     function reputationOf(address vendor) external view returns (euint64) {

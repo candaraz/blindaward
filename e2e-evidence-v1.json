@@ -1,0 +1,105 @@
+{
+  "at": "2026-12-27T06:50:00.431Z",
+  "chainId": 97,
+  "blindAward": "0x63D189d0144C36d6c18CBe8aADC58aa00E090D85",
+  "mandateId": "0",
+  "tenderId": "0",
+  "evidence": [
+    {
+      "label": "mint USDCMock",
+      "tx": "0x0493fab445912602c02a06c1977a709ea4e5c7dcc8f7bcbb802f90c648fb6cf8",
+      "block": 150872341,
+      "gasUsed": "52587"
+    },
+    {
+      "label": "approve wrapper",
+      "tx": "0x9da5ba84ffd16b4971aedc3975a55632b20831603c2ac697bbd10f61a707194f",
+      "block": 150872351,
+      "gasUsed": "46904"
+    },
+    {
+      "label": "wrap to cUSDCMock",
+      "tx": "0x854df103fe5d9d65f1b653a83e917ece7b9c6d3eb6b5f95260873926e5588c42",
+      "block": 150872362,
+      "gasUsed": "349572"
+    },
+    {
+      "label": "setOperator 1h",
+      "tx": "0x446a9b5e8746c0a1a56958b25175c5d5e3d02f276436c3fd3f80082524ab0868",
+      "block": 150872372,
+      "gasUsed": "34110"
+    },
+    {
+      "label": "createMandate",
+      "tx": "0x50e7dcaf47ec0e0ae9a2e7c2173acc46a5a4e4d3c0ce9d1404fd35baf8e097d0",
+      "block": 150872472,
+      "gasUsed": "914230"
+    },
+    {
+      "label": "createTender",
+      "tx": "0x9b2086603b087bdb4eee8114551aef16f2a35fd71dff9acd1debf7606ddd5014",
+      "block": 150872629,
+      "gasUsed": "915067"
+    },
+    {
+      "label": "quote vendorA",
+      "tx": "0xa5886d178f3e60ddeb636d989729fc489e0d77b2900d032485f9f06650440dc0",
+      "block": 150872716,
+      "gasUsed": "620191"
+    },
+    {
+      "label": "quote vendorB",
+      "tx": "0x49267d590ee8d85998193bb0a8b9457d799192b0143eccae5e1836bf2452daf1",
+      "block": 150872821,
+      "gasUsed": "603091"
+    },
+    {
+      "label": "quote vendorC",
+      "tx": "0x1add5a3d620b60345bd6776be9bba4191e6fd0f275cff697a2b03ce5437fe5f7",
+      "block": 150872869,
+      "gasUsed": "603079"
+    },
+    {
+      "label": "closeAndAward",
+      "tx": "0x0bfe03dfaafdb09618233ef280e7834832fa8b51a2037fafddb37b9ed690150c",
+      "block": 150873237,
+      "gasUsed": "1703394"
+    },
+    {
+      "label": "finalizeWinner",
+      "tx": "0x83da8c674f720ed10ed1c92212109121b8a53481c6290a1d28ec5a6bc37d7af2",
+      "block": 150873300,
+      "gasUsed": "455847"
+    },
+    {
+      "label": "submitDelivery",
+      "tx": "0xb0445d49d14214ff17fdf01367f6a582a1c1448406a014c35b22eb914cf0fd9f",
+      "block": 150873312,
+      "gasUsed": "79906"
+    },
+    {
+      "label": "confirmAndSettle",
+      "tx": "0xa635dddf46a6159dddc7aa0a99f21cc36cde723d56722f1dc3f17552d44607b2",
+      "block": 150873352,
+      "gasUsed": "897514"
+    },
+    {
+      "label": "grantAuditor",
+      "tx": "0x9f16f9e525e6609f03501a2adec4cffa657e1556a1828357ea15c63760afdbeb",
+      "block": 150873401,
+      "gasUsed": "221796"
+    }
+  ],
+  "checks": {
+    "winnerIndex": 1,
+    "hasWinner": true,
+    "winner": "0xc1025881399E33DE07a2600c817187BCcA426CDc",
+    "mandateRemaining": "4100",
+    "winnerBalanceBaseUnits": "900000000",
+    "winnerReputation": "60",
+    "ownerCanDecryptLosingQuote": false,
+    "auditorDecryptCapBeforeGrant": false,
+    "auditorCapAfterGrant": "1000",
+    "failures": []
+  }
+}

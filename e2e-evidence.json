@@ -1,105 +1,385 @@
 {
-  "at": "2026-12-27T06:50:00.431Z",
+  "version": "v2",
+  "at": "2026-12-27T08:07:56.170Z",
   "chainId": 97,
-  "blindAward": "0x63D189d0144C36d6c18CBe8aADC58aa00E090D85",
-  "mandateId": "0",
-  "tenderId": "0",
-  "evidence": [
+  "blindAward": "0x620D9870af88C231F5DAcB9447676c5F30e0d7E7",
+  "deployTx": "0x82cc06dde479277546d8ff7a7ff25f0e7bbb0115a72ef88b1cf5a6776dea7a5d",
+  "ownerBalanceBefore": "0.0701091905",
+  "scenarios": {
+    "threeQuote": {
+      "evidence": [
+        {
+          "label": "createTender scenarioA-3quote",
+          "tx": "0x01ef8f510ad8cb46bc8c672529529a52bdca3564f15326eddb49bc36fa7c741f",
+          "block": 150883951,
+          "gasUsed": "869635"
+        },
+        {
+          "label": "quote vendorA 800/10d",
+          "tx": "0x020cb43a7040f190344e7580a5d84274d8ecd0c8f19a029c5c7d139190ca3a1e",
+          "block": 150883998,
+          "gasUsed": "620279"
+        },
+        {
+          "label": "quote vendorB 900/5d",
+          "tx": "0x6b61cfee391e91da8d27f196d1fbcb0ed7fcfa69a03aa9629ac1cb11607e5813",
+          "block": 150884045,
+          "gasUsed": "603167"
+        },
+        {
+          "label": "quote vendorC 1200/1d",
+          "tx": "0x20c1e65bd815126aa64404fa65a81054c62806a177093d9ac6a18690fd9e67d4",
+          "block": 150884093,
+          "gasUsed": "603155"
+        },
+        {
+          "label": "closeAndAward batch 1 (driver agent)",
+          "tx": "0x92080143bb9320f93425aea4567d568631b60a3fecc3f2a532f7dd692d53445e",
+          "block": 150884366,
+          "gasUsed": "1298192",
+          "hcu": {
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "closeAndAward batch 2 (driver auditor(stranger))",
+          "tx": "0x8d418ded81bb6b98206357deb2c6bb9e93a7086c567214bff76bd37ae14f8427",
+          "block": 150884380,
+          "gasUsed": "752623",
+          "hcu": {
+            "globalHCU": 2525226,
+            "maxHCUDepth": 1215064
+          }
+        },
+        {
+          "label": "finalizeWinner",
+          "tx": "0xf7016eef2acb409b21958efa696365cbada6e9738df8082a846803fa40e582d7",
+          "block": 150884414,
+          "gasUsed": "455959"
+        },
+        {
+          "label": "submitDelivery",
+          "tx": "0x78eac1f24341ecc739494ce426c632cd486cab37254c78eb2f65a416f00fd6ad",
+          "block": 150884439,
+          "gasUsed": "79994"
+        },
+        {
+          "label": "confirmAndSettle rating90",
+          "tx": "0xc3e988dd6c0ddde2ac2e9d9fb2905d8602b3b617acc55f7131f5b8e0bcd96187",
+          "block": 150884479,
+          "gasUsed": "872194"
+        },
+        {
+          "label": "grantAuditor",
+          "tx": "0x2d3cf6a903db2cde5b8872442ed2c947a407e0e5a99d75a9f5294d058f41b214",
+          "block": 150884547,
+          "gasUsed": "221884"
+        }
+      ],
+      "checks": {
+        "weights": [
+          10,
+          10,
+          80
+        ],
+        "quotes": [
+          [
+            "vendorA",
+            800,
+            10
+          ],
+          [
+            "vendorB",
+            900,
+            5
+          ],
+          [
+            "vendorC",
+            1200,
+            1
+          ]
+        ],
+        "tenderId": "0",
+        "batches": [
+          {
+            "tx": "0x92080143bb9320f93425aea4567d568631b60a3fecc3f2a532f7dd692d53445e",
+            "gasUsed": "1298192",
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064,
+            "processed": 2,
+            "total": 3,
+            "stateAfter": "Awarding"
+          },
+          {
+            "tx": "0x8d418ded81bb6b98206357deb2c6bb9e93a7086c567214bff76bd37ae14f8427",
+            "gasUsed": "752623",
+            "globalHCU": 2525226,
+            "maxHCUDepth": 1215064,
+            "processed": 3,
+            "total": 3,
+            "stateAfter": "Awarded"
+          }
+        ],
+        "winnerIndex": 1,
+        "hasWinner": true,
+        "winner": "0xc1025881399E33DE07a2600c817187BCcA426CDc",
+        "winnerBalanceDeltaBaseUnits": "900000000",
+        "mandateRemaining": "4100",
+        "winnerReputation": "60",
+        "ownerCanDecryptLosingQuote": false,
+        "auditorDecryptCapBeforeGrant": false,
+        "auditorCapAfterGrant": "1000"
+      }
+    },
+    "eightQuote": {
+      "evidence": [
+        {
+          "label": "createTender scenarioB-8quote (first E2E run, before resume)",
+          "tx": "0xc36a39cff4d00928280d80a68943f8bea85360eb9219aa3e00346ec072d77a96",
+          "block": 150884594,
+          "gasUsed": "852559"
+        },
+        {
+          "label": "quote vendor0 950/20d",
+          "tx": "0x593f11398d8c5d59ed2e53ea0f578840913890288ca0ecd952e077ad1d7f4ea0",
+          "block": 150884887,
+          "gasUsed": "620279"
+        },
+        {
+          "label": "quote vendor1 700/25d",
+          "tx": "0x4f719257d3ad78bfffe02d5b38b0410195c9cf688b1165235e81b60035bde8fe",
+          "block": 150884933,
+          "gasUsed": "603179"
+        },
+        {
+          "label": "quote vendor2 850/7d",
+          "tx": "0xca211c937858bb76f569feb14c83f94618286acca65447e4495fd656a782e042",
+          "block": 150884976,
+          "gasUsed": "603167"
+        },
+        {
+          "label": "quote vendor3 1200/2d",
+          "tx": "0xe801e9eea8926e8ce47a6bc76ac195ee60e2e8d51048e889b7df3daec7d3e50b",
+          "block": 150885023,
+          "gasUsed": "603179"
+        },
+        {
+          "label": "quote vendor4 600/35d",
+          "tx": "0x693cef61c78147f0422794dd5f98346f414f5bf6157bfaea19bfcdd8e6fdfc86",
+          "block": 150885072,
+          "gasUsed": "603163"
+        },
+        {
+          "label": "quote vendor5 780/10d",
+          "tx": "0x7febb00e36807641b4be35a27423a34a11af5992599e8216f6b4d290dcc15dfc",
+          "block": 150885115,
+          "gasUsed": "603191"
+        },
+        {
+          "label": "quote vendor6 920/4d",
+          "tx": "0x961ae695833220250f0cf9c207669a96b6ae5c370005882e3e359f5d0e5e8175",
+          "block": 150885159,
+          "gasUsed": "603155"
+        },
+        {
+          "label": "quote vendor7 500/28d",
+          "tx": "0x02d1ce646c07d2cd8b2df3d1d64dfe5d5251ee438e43eb61b7b9e2b35ca25f3a",
+          "block": 150885216,
+          "gasUsed": "603187"
+        },
+        {
+          "label": "closeAndAward batch 1 (driver agent)",
+          "tx": "0x8aaf5bc44973f3a19b3c455a52a1989dda0300f107227e97d2d7d00caa30ae05",
+          "block": 150885542,
+          "gasUsed": "1298204",
+          "hcu": {
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "closeAndAward batch 2 (driver auditor(stranger))",
+          "tx": "0xaa4d0387d5f64a0ab0294c9e52fdf325b895ca1eff0b7efecfaa25aa1528f59d",
+          "block": 150885556,
+          "gasUsed": "1185515",
+          "hcu": {
+            "globalHCU": 5050452,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "closeAndAward batch 3 (driver owner)",
+          "tx": "0x17dd4066c4985e077a8b4309bced622dbea36ad907b40cccffc2d753415cb9e2",
+          "block": 150885576,
+          "gasUsed": "1185511",
+          "hcu": {
+            "globalHCU": 5050452,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "closeAndAward batch 4 (driver agent)",
+          "tx": "0x880bff7ed5fa4f018b1281748b2e0655bc12f8f50b7e73af76458337f4854a1d",
+          "block": 150885580,
+          "gasUsed": "1246485",
+          "hcu": {
+            "globalHCU": 5050452,
+            "maxHCUDepth": 1403064
+          }
+        },
+        {
+          "label": "finalizeWinner",
+          "tx": "0xfcef279dad0e684d5d403484193480d4e82075f7596a5a5d9a9e467367520e1d",
+          "block": 150885626,
+          "gasUsed": "455971"
+        },
+        {
+          "label": "submitDelivery",
+          "tx": "0x651fb359ee84f37429ae178781b86f364db6562cbef8b680b18a234b5950480a",
+          "block": 150885637,
+          "gasUsed": "80006"
+        },
+        {
+          "label": "confirmAndSettle rating80",
+          "tx": "0x24f4519188ac9fb6a16e555fa61f4b669152fbd3e608492d0a9c7d03c5eee66a",
+          "block": 150885684,
+          "gasUsed": "910777"
+        }
+      ],
+      "checks": {
+        "tenderId": "1",
+        "weights": [
+          50,
+          20,
+          30
+        ],
+        "quotesPlaintext": [
+          {
+            "index": 0,
+            "price": 950,
+            "deliveryDays": 20
+          },
+          {
+            "index": 1,
+            "price": 700,
+            "deliveryDays": 25
+          },
+          {
+            "index": 2,
+            "price": 850,
+            "deliveryDays": 7
+          },
+          {
+            "index": 3,
+            "price": 1200,
+            "deliveryDays": 2
+          },
+          {
+            "index": 4,
+            "price": 600,
+            "deliveryDays": 35
+          },
+          {
+            "index": 5,
+            "price": 780,
+            "deliveryDays": 10
+          },
+          {
+            "index": 6,
+            "price": 920,
+            "deliveryDays": 4
+          },
+          {
+            "index": 7,
+            "price": 500,
+            "deliveryDays": 28
+          }
+        ],
+        "expectedWinnerIndex": 6,
+        "note": "Same plaintexts/weights as the v1 eight-quote attempt that reverted HCUTransactionLimitExceeded (eight-quote-evidence.json). Tender created by the first E2E run; quotes submitted sequentially on resume after a parallel-encryption timeout.",
+        "batches": [
+          {
+            "tx": "0x8aaf5bc44973f3a19b3c455a52a1989dda0300f107227e97d2d7d00caa30ae05",
+            "gasUsed": "1298204",
+            "globalHCU": 5050548,
+            "maxHCUDepth": 1403064,
+            "processed": 2,
+            "total": 8,
+            "stateAfter": "Awarding"
+          },
+          {
+            "tx": "0xaa4d0387d5f64a0ab0294c9e52fdf325b895ca1eff0b7efecfaa25aa1528f59d",
+            "gasUsed": "1185515",
+            "globalHCU": 5050452,
+            "maxHCUDepth": 1403064,
+            "processed": 4,
+            "total": 8,
+            "stateAfter": "Awarding"
+          },
+          {
+            "tx": "0x17dd4066c4985e077a8b4309bced622dbea36ad907b40cccffc2d753415cb9e2",
+            "gasUsed": "1185511",
+            "globalHCU": 5050452,
+            "maxHCUDepth": 1403064,
+            "processed": 6,
+            "total": 8,
+            "stateAfter": "Awarding"
+          },
+          {
+            "tx": "0x880bff7ed5fa4f018b1281748b2e0655bc12f8f50b7e73af76458337f4854a1d",
+            "gasUsed": "1246485",
+            "globalHCU": 5050452,
+            "maxHCUDepth": 1403064,
+            "processed": 8,
+            "total": 8,
+            "stateAfter": "Awarded"
+          }
+        ],
+        "winnerIndex": 6,
+        "hasWinner": true,
+        "winner": "0x5A77882CB5cA1cCB1E8Dcb421808c68414f92696",
+        "winnerBalanceDeltaBaseUnits": "920000000",
+        "mandateRemaining": "3180",
+        "winnerReputation": "57",
+        "ownerCanDecryptLosingQuote": false
+      }
+    }
+  },
+  "failures": [],
+  "setupEvidence": [
     {
       "label": "mint USDCMock",
-      "tx": "0x0493fab445912602c02a06c1977a709ea4e5c7dcc8f7bcbb802f90c648fb6cf8",
-      "block": 150872341,
+      "tx": "0x11de09bf82b032cbb1b7a0a53eed0b4b7c3b6d627db0dd1574d0fcada5ac18ac",
+      "block": 150883798,
       "gasUsed": "52587"
     },
     {
       "label": "approve wrapper",
-      "tx": "0x9da5ba84ffd16b4971aedc3975a55632b20831603c2ac697bbd10f61a707194f",
-      "block": 150872351,
+      "tx": "0xbeca18d9897e765beda91ffefa1fd582c82c77104cc9edcf18f485895c71c264",
+      "block": 150883812,
       "gasUsed": "46904"
     },
     {
       "label": "wrap to cUSDCMock",
-      "tx": "0x854df103fe5d9d65f1b653a83e917ece7b9c6d3eb6b5f95260873926e5588c42",
-      "block": 150872362,
+      "tx": "0x4a0006aab18ab149758668079200e14d5ea29b2370964854d2d5004ae24e0245",
+      "block": 150883824,
       "gasUsed": "349572"
     },
     {
       "label": "setOperator 1h",
-      "tx": "0x446a9b5e8746c0a1a56958b25175c5d5e3d02f276436c3fd3f80082524ab0868",
-      "block": 150872372,
-      "gasUsed": "34110"
+      "tx": "0xd664a4418a9a34f60d3e0a4746aad8e90f774a147b1594600f65edbd9eade7dc",
+      "block": 150883839,
+      "gasUsed": "51210"
     },
     {
       "label": "createMandate",
-      "tx": "0x50e7dcaf47ec0e0ae9a2e7c2173acc46a5a4e4d3c0ce9d1404fd35baf8e097d0",
-      "block": 150872472,
-      "gasUsed": "914230"
-    },
-    {
-      "label": "createTender",
-      "tx": "0x9b2086603b087bdb4eee8114551aef16f2a35fd71dff9acd1debf7606ddd5014",
-      "block": 150872629,
-      "gasUsed": "915067"
-    },
-    {
-      "label": "quote vendorA",
-      "tx": "0xa5886d178f3e60ddeb636d989729fc489e0d77b2900d032485f9f06650440dc0",
-      "block": 150872716,
-      "gasUsed": "620191"
-    },
-    {
-      "label": "quote vendorB",
-      "tx": "0x49267d590ee8d85998193bb0a8b9457d799192b0143eccae5e1836bf2452daf1",
-      "block": 150872821,
-      "gasUsed": "603091"
-    },
-    {
-      "label": "quote vendorC",
-      "tx": "0x1add5a3d620b60345bd6776be9bba4191e6fd0f275cff697a2b03ce5437fe5f7",
-      "block": 150872869,
-      "gasUsed": "603079"
-    },
-    {
-      "label": "closeAndAward",
-      "tx": "0x0bfe03dfaafdb09618233ef280e7834832fa8b51a2037fafddb37b9ed690150c",
-      "block": 150873237,
-      "gasUsed": "1703394"
-    },
-    {
-      "label": "finalizeWinner",
-      "tx": "0x83da8c674f720ed10ed1c92212109121b8a53481c6290a1d28ec5a6bc37d7af2",
-      "block": 150873300,
-      "gasUsed": "455847"
-    },
-    {
-      "label": "submitDelivery",
-      "tx": "0xb0445d49d14214ff17fdf01367f6a582a1c1448406a014c35b22eb914cf0fd9f",
-      "block": 150873312,
-      "gasUsed": "79906"
-    },
-    {
-      "label": "confirmAndSettle",
-      "tx": "0xa635dddf46a6159dddc7aa0a99f21cc36cde723d56722f1dc3f17552d44607b2",
-      "block": 150873352,
-      "gasUsed": "897514"
-    },
-    {
-      "label": "grantAuditor",
-      "tx": "0x9f16f9e525e6609f03501a2adec4cffa657e1556a1828357ea15c63760afdbeb",
-      "block": 150873401,
-      "gasUsed": "221796"
+      "tx": "0x9b91ef0409ea7f6f65698b13a0653417a968311552a0d9695317960705aa9b40",
+      "block": 150883906,
+      "gasUsed": "914341"
     }
   ],
-  "checks": {
-    "winnerIndex": 1,
-    "hasWinner": true,
-    "winner": "0xc1025881399E33DE07a2600c817187BCcA426CDc",
-    "mandateRemaining": "4100",
-    "winnerBalanceBaseUnits": "900000000",
-    "winnerReputation": "60",
-    "ownerCanDecryptLosingQuote": false,
-    "auditorDecryptCapBeforeGrant": false,
-    "auditorCapAfterGrant": "1000",
-    "failures": []
-  }
+  "mandateId": "0",
+  "ownerBalanceAfter": "0.0696486925",
+  "resumeNote": "Scenario B resumed after relayer/RPC timeout during parallel quote encryption; on-chain reconciliation showed tender Open with 0 quotes landed, quotes resubmitted sequentially."
 }

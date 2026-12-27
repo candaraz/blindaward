@@ -12,6 +12,11 @@ export const RPC = process.env.BSC_TESTNET_RPC_URL ?? 'https://bsc-testnet-rpc.p
 export const C_USDC_MOCK = '0xbD875FBC6048461f703691793049Da082CeF9e78'; // official Zama registry, chain 97
 export const USDC_MOCK = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC'; // underlying, mintable mock
 export const UNIT = 1_000_000n;
+// Zama FHEVMExecutor on BSC testnet (operator events are HCU-priced; address
+// recorded in eight-quote-evidence.json from the v1 HCU investigation).
+export const FHEVM_EXECUTOR = '0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08';
+export const HCU_GLOBAL_CAP = 20_000_000;
+export const HCU_DEPTH_CAP = 5_000_000;
 
 function readWalletFile() {
   const path =
@@ -80,6 +85,43 @@ export const WRAPPER_ABI = [
   'function confidentialBalanceOf(address) view returns (bytes32)',
   'function decimals() view returns (uint8)',
 ];
+
+/// Load the 8 dedicated vendor wallets for the MAX_QUOTES scenario
+/// (file outside the repo, same handling as wallets.json; keys never logged).
+export function loadVendorsEight(provider) {
+  const path =
+    process.env.BLINDAWARD_VENDORS_EIGHT ?? `${homedir()}/.private/bnb-privacy-zama/vendors-eight.json`;
+  const raw = JSON.parse(readFileSync(path, 'utf8'));
+  return Object.keys(raw)
+    .sort()
+    .map((role) => new ethers.Wallet(raw[role].privateKey, provider));
+}
+
+/// HCU consumed by a mined receipt, priced from FHEVMExecutor operator events
+/// with the vendored operator prices (validated: reproduces the v1 3-quote
+/// closeAndAward measurement 16,641,486 global / 3,664,032 depth exactly).
+export async function hcuOfReceipt(receipt) {
+  // Pinned dependency; subpath is not in the package "exports", so import by
+  // relative path (validated against the v1 measurement, see above).
+  const { computeReceiptHCU } = await import(
+    new URL(
+      '../node_modules/@fhevm/hardhat-plugin-v3/_esm/internal/hcu/hcu.js',
+      import.meta.url,
+    ).href
+  );
+  const abiJson = JSON.parse(
+    readFileSync(
+      new URL(
+        '../node_modules/@fhevm/host-contracts-cleartext/abi/CleartextFHEVMExecutor.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  const executor = { address: FHEVM_EXECUTOR, abi: abiJson.abi ?? abiJson };
+  const { globalHCU, maxHCUDepth } = computeReceiptHCU(executor, receipt);
+  return { globalHCU, maxHCUDepth };
+}
 
 export async function send(label, txPromise, evidence) {
   const tx = await txPromise;

@@ -80,7 +80,13 @@ describe('BlindAward (local FHEVM mock — simulation, not testnet evidence)', f
 
   async function awardAndFinalize(tenderId: bigint) {
     await increaseTime(3601);
-    await (await award.closeAndAward(tenderId)).wait();
+    // v2: award is batched (2 quotes/tx); drive batches until Awarded (state 2).
+    for (let i = 0; i < 10; i++) {
+      const t = await award.getTender(tenderId);
+      if (Number(t.state) === 2) break;
+      await (await award.closeAndAward(tenderId)).wait();
+    }
+    expect(Number((await award.getTender(tenderId)).state)).to.eq(2);
     const [idxHandle, hasHandle] = await award.awardHandles(tenderId);
     const res = await fhevm.client.decryptPublicValuesWithSignatures({
       encryptedValues: [idxHandle, hasHandle],
@@ -336,6 +342,130 @@ describe('BlindAward (local FHEVM mock — simulation, not testnet evidence)', f
       userAddress: owner.address,
     });
     expect(bal).to.eq(10_000n * UNIT); // 5000 left in wallet + 5000 withdrawn
+  });
+
+  // ---------------------------------------------------------- v2 batched award
+
+  it('v2: 8-quote award completes in 4 batches of 2, winner correct, strangers may drive batches', async function () {
+    const signers = await ethers.getSigners();
+    const vendors = signers.slice(2, 10); // 8 distinct vendor wallets
+    const mandateId = await createMandate();
+    const tenderId = await createTender(mandateId, 1000, 50, 20, 30);
+    // Same plaintexts as the v1 eight-quote testnet attempt (cap 1000, weights
+    // 50/20/30, reputation 50): v1 reverted HCUTransactionLimitExceeded; the
+    // expected winner under the documented scoring formula is index 6 (920/4d).
+    const quotes: Array<[number, number]> = [
+      [950, 20], [700, 25], [850, 7], [1200, 2],
+      [600, 35], [780, 10], [920, 4], [500, 28],
+    ];
+    for (let i = 0; i < 8; i++) await quote(tenderId, vendors[i], quotes[i][0], quotes[i][1]);
+
+    // Award cannot start before the quote deadline.
+    await expect(award.closeAndAward(tenderId)).to.be.revertedWithCustomError(award, 'DeadlineNotReached');
+    await increaseTime(3601);
+
+    const drivers = [stranger, agent, stranger, owner]; // permissionless, any caller
+    for (let batch = 0; batch < 4; batch++) {
+      await (await award.connect(drivers[batch]).closeAndAward(tenderId)).wait();
+      const [processed, total] = await award.awardProgress(tenderId);
+      expect(processed).to.eq(BigInt((batch + 1) * 2));
+      expect(total).to.eq(8n);
+      const state = Number((await award.getTender(tenderId)).state);
+      expect(state).to.eq(batch < 3 ? 1 : 2); // Awarding until final batch, then Awarded
+      if (batch === 0) {
+        // Partial award must not be finalizable, and the running best must not
+        // be publicly decryptable yet.
+        await expect(
+          award.finalizeWinner(tenderId, 0, true, '0x1234'),
+        ).to.be.revertedWithCustomError(award, 'BadState');
+        const [idxHandle, hasHandle] = await award.awardHandles(tenderId);
+        let decryptFailed = false;
+        try {
+          await fhevm.client.decryptPublicValuesWithSignatures({ encryptedValues: [idxHandle, hasHandle] });
+        } catch {
+          decryptFailed = true;
+        }
+        expect(decryptFailed).to.eq(true);
+      }
+    }
+    // Extra batch calls after Awarded are harmless reverts, state untouched.
+    await expect(award.connect(stranger).closeAndAward(tenderId)).to.be.revertedWithCustomError(award, 'BadState');
+    expect(Number((await award.getTender(tenderId)).state)).to.eq(2);
+
+    const [idxHandle, hasHandle] = await award.awardHandles(tenderId);
+    const res = await fhevm.client.decryptPublicValuesWithSignatures({ encryptedValues: [idxHandle, hasHandle] });
+    expect(Number(res.clearValues[0].value)).to.eq(6);
+    expect(Boolean(res.clearValues[1].value)).to.eq(true);
+    await (await award.finalizeWinner(tenderId, 6, true, res.checkSignaturesArgs.decryptionProof)).wait();
+    expect((await award.getTender(tenderId)).winner).to.eq(vendors[6].address);
+  });
+
+  it('v2: zero-quote tender awards immediately to NoWinner with cap refunded', async function () {
+    const mandateId = await createMandate();
+    const tenderId = await createTender(mandateId, 1000, 50, 25, 25);
+    const { has } = await awardAndFinalize(tenderId);
+    expect(has).to.eq(false);
+    expect(await decrypt64((await award.getMandate(mandateId)).remaining, owner)).to.eq(5000n);
+  });
+
+  it('v2: owner cancels stuck Open tender after deadline + grace; cap refunded; early/non-owner cancel reverts', async function () {
+    const mandateId = await createMandate();
+    const tenderId = await createTender(mandateId, 1000, 50, 25, 25);
+    await quote(tenderId, vendorA, 800, 5);
+    // Before deadline + grace: even the owner cannot cancel.
+    await expect(award.connect(owner).cancelTender(tenderId)).to.be.revertedWithCustomError(
+      award, 'DeadlineNotReached',
+    );
+    await increaseTime(3601); // past quote deadline, still inside grace
+    await expect(award.connect(owner).cancelTender(tenderId)).to.be.revertedWithCustomError(
+      award, 'DeadlineNotReached',
+    );
+    await increaseTime(86_400); // past deadline + 1-day grace
+    await expect(award.connect(stranger).cancelTender(tenderId)).to.be.revertedWithCustomError(award, 'NotOwner');
+    await (await award.connect(owner).cancelTender(tenderId)).wait();
+    expect(Number((await award.getTender(tenderId)).state)).to.eq(7); // Cancelled
+    expect(await decrypt64((await award.getMandate(mandateId)).remaining, owner)).to.eq(5000n);
+    // Cancelled is terminal: no second cancel, no award.
+    await expect(award.connect(owner).cancelTender(tenderId)).to.be.revertedWithCustomError(award, 'BadState');
+    await expect(award.closeAndAward(tenderId)).to.be.revertedWithCustomError(award, 'BadState');
+  });
+
+  it('v2: owner cancels mid-Awarding tender after grace; cancel after Awarded reverts', async function () {
+    const mandateId = await createMandate();
+    const tenderId = await createTender(mandateId, 1000, 50, 25, 25);
+    await quote(tenderId, vendorA, 800, 5);
+    await quote(tenderId, vendorB, 900, 5);
+    await quote(tenderId, vendorC, 700, 5);
+    await increaseTime(3601);
+    await (await award.connect(stranger).closeAndAward(tenderId)).wait(); // batch 1 of 2
+    expect(Number((await award.getTender(tenderId)).state)).to.eq(1); // Awarding
+    await increaseTime(86_400);
+    await (await award.connect(owner).cancelTender(tenderId)).wait();
+    expect(Number((await award.getTender(tenderId)).state)).to.eq(7);
+    expect(await decrypt64((await award.getMandate(mandateId)).remaining, owner)).to.eq(5000n);
+
+    // A fully awarded tender can no longer be cancelled, even after grace.
+    const tender2 = await createTender(mandateId, 1000, 100, 0, 0);
+    await quote(tender2, vendorA, 800, 5);
+    await awardAndFinalize(tender2);
+    await increaseTime(86_400 * 2);
+    await expect(award.connect(owner).cancelTender(tender2)).to.be.revertedWithCustomError(award, 'BadState');
+  });
+
+  it('v2 scoring edges: speedScore exact at bounds; priceScore bucket of 128', async function () {
+    const mandateId = await createMandate();
+    // Speed-only weights: days=maxDays -> speedScore 0; days=0 -> speedScore 100.
+    const t1 = await createTender(mandateId, 1000, 0, 0, 100);
+    await quote(t1, vendorA, 500, 30);
+    await quote(t1, vendorB, 990, 0);
+    const r1 = await awardAndFinalize(t1);
+    expect(r1.idx).to.eq(1);
+    // Price-only weights at cap 1000: 900 -> priceScore 0, 872 -> priceScore 1.
+    const t2 = await createTender(mandateId, 1000, 100, 0, 0);
+    await quote(t2, vendorA, 900, 5);
+    await quote(t2, vendorB, 872, 5);
+    const r2 = await awardAndFinalize(t2);
+    expect(r2.idx).to.eq(1);
   });
 
   it('underfunded mandate escrows only what the token actually transferred', async function () {
