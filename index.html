@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>BlindAward — confidential multi-criteria awards for AI agents</title>
 <meta name="description" content="Owners delegate encrypted budgets to AI agents. Vendors quote encrypted. The contract awards the best value — price, quality, speed — without revealing cap, weights, quotes, scores or reputation. Zama FHE on BNB Smart Chain testnet." />
-  <script type="module" crossorigin src="./assets/index-D5Eg8Bd-.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CSEbAooR.css">
+  <script type="module" crossorigin src="./assets/index-Cl-70mzE.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-A-ffDzoc.css">
 </head>
 <body>
 <header class="top">
@@ -19,7 +19,14 @@
 
 <main>
   <section class="hero">
-    <h1>The best bid wins.<br/>Nobody sees the bids.</h1>
+    <h1>The cheapest bid lost.<br/>That was the point.</h1>
+    <p class="hero-hook">900 in 5 days beat 800 in 10 — because the owner secretly valued speed.
+    Flip the encrypted weights, and the winner flips. No quote was ever opened.</p>
+    <div class="hero-cta">
+      <a class="btn primary" href="#journeyPanel">▶ Watch the 60-second tour</a>
+      <a class="btn" href="#replayPanel">Who could decrypt what?</a>
+      <a class="btn" href="#livePanel">Live testnet state</a>
+    </div>
     <p class="lede">An owner delegates an <strong>encrypted budget</strong> to an AI procurement agent.
     Vendors submit <strong>encrypted quotes</strong>. The contract scores price, quality and speed
     homomorphically — with the agent's <strong>encrypted preference weights</strong> and each vendor's
@@ -41,6 +48,10 @@
     quality/speed terms. Testnet prototype, unaudited. Settlement uses cUSDCMock/USDCMock — Zama's
     official BSC-testnet mock tokens, not USDC/cUSDT and with no monetary value.
     Mainnet would use a production ERC-7984 confidential token.</p>
+  </section>
+
+  <section class="panel journey-panel" id="journeyPanel">
+    <div id="journeyBody"></div>
   </section>
 
   <section class="panel" id="livePanel">
