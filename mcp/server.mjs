@@ -11,16 +11,14 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { ethers } from 'ethers';
-import { connect, loadWallets, sdkFor, encrypt, artifact } from '../scripts/lib.mjs';
+import { connect, loadWallet, sdkFor, encrypt, artifact } from '../scripts/lib.mjs';
 
 const deployment = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url), 'utf8'));
 const AWARD = deployment.blindAward;
 const ROLE = process.env.BLINDAWARD_ROLE ?? 'agent';
 
 const provider = await connect();
-const wallets = loadWallets(provider);
-const signer = wallets[ROLE];
-if (!signer) throw new Error(`Unknown BLINDAWARD_ROLE ${ROLE}`);
+const signer = loadWallet(provider, ROLE);
 const sdk = sdkFor(signer);
 const { abi } = artifact('BlindAward');
 const award = new ethers.Contract(AWARD, abi, signer);

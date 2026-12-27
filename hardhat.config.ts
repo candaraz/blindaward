@@ -2,11 +2,9 @@ import fhevmPlugin from '@fhevm/hardhat-plugin-v3';
 import hardhatToolboxMochaEthers from '@nomicfoundation/hardhat-toolbox-mocha-ethers';
 import { defineConfig } from 'hardhat/config';
 
-// BSC testnet only. The deployer key is read from a file OUTSIDE the repo
-// (see scripts/) and injected via env at run time — never committed.
-const bscTestnetAccounts = process.env.BSC_TESTNET_PRIVATE_KEY
-  ? [process.env.BSC_TESTNET_PRIVATE_KEY]
-  : [];
+// BSC testnet only. No private keys in config or env: deployment/E2E scripts
+// read the dedicated testnet wallets from a file OUTSIDE the repo (see scripts/).
+const bscTestnetAccounts: string[] = [];
 
 export default defineConfig({
   plugins: [hardhatToolboxMochaEthers, fhevmPlugin],

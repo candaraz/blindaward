@@ -106,6 +106,7 @@ contract BlindAward is ZamaBscConfig {
     error TooManyQuotes();
     error DeadlineNotReached();
     error ZeroAddress();
+    error BadWindow();
 
     constructor(address token_, uint8 tokenDecimals_) {
         if (token_ == address(0)) revert ZeroAddress();
@@ -164,11 +165,12 @@ contract BlindAward is ZamaBscConfig {
         if (msg.sender != m.owner) revert NotOwner();
         m.active = false;
         euint64 amountBase = FHE.mul(m.remaining, tokenScale);
-        FHE.allowTransient(amountBase, address(token));
-        token.confidentialTransfer(m.owner, amountBase);
+        // Zero the accounting before the external token call (checks-effects-interactions).
         m.remaining = FHE.asEuint64(0);
         FHE.allowThis(m.remaining);
         FHE.allow(m.remaining, m.owner);
+        FHE.allowTransient(amountBase, address(token));
+        token.confidentialTransfer(m.owner, amountBase);
     }
 
     // ------------------------------------------------------------------ tender
@@ -193,6 +195,11 @@ contract BlindAward is ZamaBscConfig {
         Mandate storage m = mandates[mandateId];
         if (msg.sender != m.agent) revert NotAgent();
         if (!m.active) revert MandateInactive();
+        // Window sanity: a compromised agent must not be able to zero the dispute
+        // window (bypassing owner confirmation) or create degenerate tenders.
+        if (quoteWindowSeconds == 0 || deliveryWindowSeconds == 0) revert BadWindow();
+        if (disputeWindowSeconds < 3600) revert BadWindow();
+        if (maxDeliveryDays == 0 || maxDeliveryDays > 3650) revert BadWindow();
 
         euint64 requested = FHE.fromExternal(encCap, inputProof);
         euint64 cap = FHE.min(requested, m.perTenderCap);
@@ -350,6 +357,7 @@ contract BlindAward is ZamaBscConfig {
         Tender storage t = _tenders[tenderId];
         if (t.state != TenderState.Awarded || t.winner == address(0)) revert BadState();
         if (msg.sender != t.winner) revert NotWinner();
+        if (block.timestamp > t.deliveryDeadline) revert DeadlineNotReached();
         t.deliveryHash = deliveryHash;
         t.deliveredAt = uint64(block.timestamp);
         t.state = TenderState.Delivered;

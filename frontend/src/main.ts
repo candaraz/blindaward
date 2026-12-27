@@ -94,6 +94,10 @@ async function connect() {
     });
   });
   const provider = new ethers.BrowserProvider(eth);
+  const network = await provider.getNetwork();
+  if (network.chainId !== 97n) {
+    throw new Error(`Refusing to sign: wallet is on chain ${network.chainId}, not BSC testnet (97). Switch networks and reconnect.`);
+  }
   signer = await provider.getSigner();
   account = await signer.getAddress();
   sdk = new ZamaSDK(createConfig({ chains: [bscTestnet], signer, relayers: { [bscTestnet.id]: web() } }));

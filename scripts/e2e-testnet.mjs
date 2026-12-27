@@ -22,11 +22,13 @@ const awardAs = (signer) => new ethers.Contract(AWARD, abi, signer);
 const usdc = new ethers.Contract(USDC_MOCK, ERC20_ABI, w.owner);
 const cusdc = new ethers.Contract(C_USDC_MOCK, WRAPPER_ABI, w.owner);
 
-// 1. Gas for roles (small tBNB transfers from owner).
-for (const role of ['agent', 'vendorA', 'vendorB', 'vendorC']) {
+// 1. Gas for roles (small tBNB transfers from owner; BSC testnet gas is ~0.1 gwei,
+//    so 0.002 tBNB per role covers many FHE transactions).
+for (const role of ['agent', 'vendorA', 'vendorB', 'vendorC', 'auditor']) {
+  if (!w[role]) continue;
   const bal = await provider.getBalance(w[role].address);
-  if (bal < ethers.parseEther('0.005')) {
-    await send(`fund ${role}`, w.owner.sendTransaction({ to: w[role].address, value: ethers.parseEther('0.01') }), evidence);
+  if (bal < ethers.parseEther('0.001')) {
+    await send(`fund ${role}`, w.owner.sendTransaction({ to: w[role].address, value: ethers.parseEther('0.002') }), evidence);
   }
 }
 
@@ -128,6 +130,43 @@ try {
 }
 console.log(`owner decrypt losing quote blocked: ${!checks.ownerCanDecryptLosingQuote}`);
 
+// 11. Auditor selective disclosure: ungranted auditor cannot decrypt the cap;
+//     after the owner's irreversible grant, the auditor can.
+if (w.auditor) {
+  const auditorSdk = sdkFor(w.auditor);
+  const tenderNow = await awardAs(w.owner).getTender(tenderId);
+  try {
+    await auditorSdk.decryption.decryptValues([{ encryptedValue: tenderNow.cap, contractAddress: AWARD }]);
+    checks.auditorDecryptCapBeforeGrant = true;
+  } catch {
+    checks.auditorDecryptCapBeforeGrant = false;
+  }
+  await send('grantAuditor', awardAs(w.owner).grantAuditor(tenderId, w.auditor.address), evidence);
+  const capDec = await auditorSdk.decryption.decryptValues([
+    { encryptedValue: tenderNow.cap, contractAddress: AWARD },
+  ]);
+  checks.auditorCapAfterGrant = String(capDec[tenderNow.cap].value ?? capDec[tenderNow.cap]);
+  console.log(`auditor cap decrypt before grant blocked: ${!checks.auditorDecryptCapBeforeGrant}; after grant: ${checks.auditorCapAfterGrant} (expected 1000)`);
+}
+
+// Hard assertions — the script fails loudly instead of recording a false pass.
+const failures = [];
+if (checks.winnerIndex !== 1) failures.push(`winnerIndex ${checks.winnerIndex} != 1`);
+if (checks.hasWinner !== true) failures.push('hasWinner != true');
+if (checks.winner !== w.vendorB.address) failures.push(`winner ${checks.winner} != vendorB`);
+if (checks.mandateRemaining !== '4100') failures.push(`mandateRemaining ${checks.mandateRemaining} != 4100`);
+if (checks.winnerBalanceBaseUnits !== '900000000') failures.push(`winnerBalance ${checks.winnerBalanceBaseUnits} != 900000000`);
+if (checks.winnerReputation !== '60') failures.push(`winnerReputation ${checks.winnerReputation} != 60`);
+if (checks.ownerCanDecryptLosingQuote !== false) failures.push('owner could decrypt losing quote');
+if (w.auditor && checks.auditorDecryptCapBeforeGrant !== false) failures.push('auditor could decrypt cap before grant');
+if (w.auditor && checks.auditorCapAfterGrant !== '1000') failures.push(`auditorCapAfterGrant ${checks.auditorCapAfterGrant} != 1000`);
+checks.failures = failures;
+
 const out = { at: new Date().toISOString(), chainId: 97, blindAward: AWARD, mandateId: String(mandateId), tenderId: String(tenderId), evidence, checks };
 writeFileSync(new URL('../e2e-evidence.json', import.meta.url), JSON.stringify(out, null, 2) + '\n');
 console.log('wrote e2e-evidence.json');
+if (failures.length) {
+  console.error(`E2E CHECKS FAILED: ${failures.join('; ')}`);
+  process.exit(1);
+}
+console.log('ALL E2E CHECKS PASSED');

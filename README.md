@@ -66,7 +66,7 @@ This is a testnet prototype with mock tokens. Unaudited. Not for mainnet funds.
 ```
 contracts/BlindAward.sol          FHE award engine (ZamaBscConfig, chain 97 + local)
 contracts/MockConfidentialToken.sol  local-test ERC-7984 stand-in (never testnet evidence)
-test/BlindAward.ts                11 FHE tests on the local Hardhat FHEVM mock
+test/BlindAward.ts                16 FHE tests on the local Hardhat FHEVM mock
 scripts/deploy.mjs                deploy to BSC testnet (official cUSDCMock)
 scripts/e2e-testnet.mjs           full multi-wallet testnet proof, records tx evidence
 mcp/server.mjs                    MCP server: agent/vendor tools over stdio
@@ -104,11 +104,16 @@ three score terms share a comparable scale.
 
 ## Status
 
-- ✅ Contract compiles; 11/11 local FHE tests pass (multi-criteria award, clamp,
-  settlement, ACL enforcement, auditor grant, timeouts, underfunded mandate).
-- ✅ Frontend builds; MCP server implemented.
-- ⏳ BSC testnet deployment + E2E evidence: pending tBNB faucet claim for the
-  deployer wallet. `deployment.json` / `e2e-evidence.json` will carry the proof;
-  nothing here claims testnet success before those files exist.
+- ✅ Contract compiles; 16/16 local FHE tests pass (multi-criteria award, clamp,
+  settlement, ACL enforcement, auditor grant, timeouts, underfunded mandate,
+  adversarial windows/late delivery/bogus proof). Local mock = simulation.
+- ✅ Frontend builds; MCP server implemented. Security audit + fixes applied
+  before any testnet execution (window sanity, late-delivery revert, CEI
+  withdraw, frontend chain-97 signing guard, single-role MCP key loading).
+- ⏳ BSC testnet deployment + E2E evidence: pending tBNB for the deployer
+  wallet (official web faucet requires a mainnet BNB balance; requesting via
+  BNB Chain's official Discord/Telegram route instead). `deployment.json` /
+  `e2e-evidence.json` will carry the proof; nothing here claims testnet
+  success before those files exist.
 
 Built for the BNB Chain Privacy Hackathon — Zama track (confidential onchain finance).

@@ -13,15 +13,27 @@ export const C_USDC_MOCK = '0xbD875FBC6048461f703691793049Da082CeF9e78'; // offi
 export const USDC_MOCK = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC'; // underlying, mintable mock
 export const UNIT = 1_000_000n;
 
-export function loadWallets(provider) {
+function readWalletFile() {
   const path =
     process.env.BLINDAWARD_WALLETS ?? `${homedir()}/.private/bnb-privacy-zama/wallets.json`;
-  const raw = JSON.parse(readFileSync(path, 'utf8'));
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+export function loadWallets(provider) {
+  const raw = readWalletFile();
   const wallets = {};
   for (const [role, w] of Object.entries(raw)) {
     wallets[role] = new ethers.Wallet(w.privateKey, provider);
   }
   return wallets;
+}
+
+/// Load a single role's key so long-lived processes (MCP server) never hold
+/// the other roles' keys in memory.
+export function loadWallet(provider, role) {
+  const raw = readWalletFile();
+  if (!raw[role]) throw new Error(`Unknown wallet role ${role}`);
+  return new ethers.Wallet(raw[role].privateKey, provider);
 }
 
 export async function connect() {

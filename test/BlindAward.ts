@@ -260,6 +260,84 @@ describe('BlindAward (local FHEVM mock — simulation, not testnet evidence)', f
     expect(await decrypt64(m.remaining, owner)).to.eq(5000n);
   });
 
+  it('adversarial: agent cannot zero the dispute window or use degenerate windows', async function () {
+    const mandateId = await createMandate();
+    const { handles, inputProof } = await enc(awardAddr, agent.address, [
+      { type: 'euint64', value: 1000 },
+      { type: 'euint16', value: 10 },
+      { type: 'euint16', value: 10 },
+      { type: 'euint16', value: 80 },
+    ]);
+    const specHash = ethers.keccak256(ethers.toUtf8Bytes('spec'));
+    // disputeWindow 0 would let the winner claim instantly, bypassing owner confirmation.
+    await expect(
+      award.connect(agent).createTender(mandateId, handles[0], handles[1], handles[2], handles[3], inputProof, specHash, 3600, 86_400, 0, 30),
+    ).to.be.revertedWithCustomError(award, 'BadWindow');
+    await expect(
+      award.connect(agent).createTender(mandateId, handles[0], handles[1], handles[2], handles[3], inputProof, specHash, 0, 86_400, 3600, 30),
+    ).to.be.revertedWithCustomError(award, 'BadWindow');
+    await expect(
+      award.connect(agent).createTender(mandateId, handles[0], handles[1], handles[2], handles[3], inputProof, specHash, 3600, 86_400, 3600, 0),
+    ).to.be.revertedWithCustomError(award, 'BadWindow');
+  });
+
+  it('adversarial: cap clamps to mandate remaining, not just per-tender cap', async function () {
+    const mandateId = await createMandate(500, 1000); // budget 500 < per-tender cap 1000
+    const tenderId = await createTender(mandateId, 1000, 10, 10, 80);
+    const t = await award.getTender(tenderId);
+    expect(await decrypt64(t.cap, owner)).to.eq(500n);
+    const m = await award.getMandate(mandateId);
+    expect(await decrypt64(m.remaining, owner)).to.eq(0n);
+  });
+
+  it('adversarial: late delivery reverts; owner then refunds', async function () {
+    const mandateId = await createMandate();
+    const tenderId = await createTender(mandateId, 1000, 100, 0, 0);
+    await quote(tenderId, vendorA, 800, 5);
+    await awardAndFinalize(tenderId);
+    await increaseTime(86_401); // past delivery deadline (quote 3600 + delivery 86400)
+    await expect(
+      award.connect(vendorA).submitDelivery(tenderId, ethers.keccak256(ethers.toUtf8Bytes('late'))),
+    ).to.be.revertedWithCustomError(award, 'DeadlineNotReached');
+    await (await award.connect(owner).refundOnNoDelivery(tenderId)).wait();
+    const m = await award.getMandate(mandateId);
+    expect(await decrypt64(m.remaining, owner)).to.eq(5000n);
+  });
+
+  it('adversarial: bogus finalize proof and non-owner auditor grant revert', async function () {
+    const mandateId = await createMandate();
+    const tenderId = await createTender(mandateId, 1000, 100, 0, 0);
+    await quote(tenderId, vendorA, 800, 5);
+    await increaseTime(3601);
+    await (await award.closeAndAward(tenderId)).wait();
+    let failed = false;
+    try {
+      await (await award.connect(stranger).finalizeWinner(tenderId, 0, true, '0x1234')).wait();
+    } catch {
+      failed = true;
+    }
+    expect(failed).to.eq(true);
+    await expect(award.connect(stranger).grantAuditor(tenderId, auditor.address)).to.be.revertedWithCustomError(
+      award,
+      'NotOwner',
+    );
+  });
+
+  it('owner withdraws remaining escrow; mandate deactivates', async function () {
+    const mandateId = await createMandate(5000, 1000);
+    await (await award.connect(owner).withdrawMandate(mandateId)).wait();
+    const m = await award.getMandate(mandateId);
+    expect(m.active).to.eq(false);
+    expect(await decrypt64(m.remaining, owner)).to.eq(0n);
+    const balHandle = await token.confidentialBalanceOf(owner.address);
+    const bal = await fhevm.helpers.decryptUint64({
+      euint64: balHandle,
+      contractAddress: await token.getAddress(),
+      userAddress: owner.address,
+    });
+    expect(bal).to.eq(10_000n * UNIT); // 5000 left in wallet + 5000 withdrawn
+  });
+
   it('underfunded mandate escrows only what the token actually transferred', async function () {
     // owner holds 10_000 units; ask for a 20_000 budget
     const mandateId = await createMandate(20_000, 1000);

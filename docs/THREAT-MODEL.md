@@ -10,19 +10,24 @@
 ## Who can decrypt what
 | Data | Owner | Agent | Vendor (self) | Vendor (others) | Auditor (granted) | Public |
 |---|---|---|---|---|---|---|
-| Mandate budget / remaining | yes | no | no | no | optional grant | no |
-| Tender cap + weights | yes | no* | no | no | optional grant | no |
+| Mandate budget / remaining | yes | no | no | no | no | no |
+| Tender cap | yes | no* | no | no | optional grant | no |
+| Tender weights | no | no* | no | no | optional grant | no |
 | Own quote | no | no | yes | no | no | no |
 | Winning price | yes (grant at award) | no | winner only | no | optional grant | no |
-| Scores | optional | no | no | no | optional grant | no |
+| Scores | no | no | no | no | no | no |
 | Reputation | no | no | yes | no | no | no |
 | Winner index + hasWinner | yes | yes | yes | yes | yes | **yes (public decrypt)** |
 
 *The agent creates the tender with encrypted inputs it generated, so the agent
-knows the values it submitted; the contract clamps the cap to the mandate
-homomorphically, so the agent cannot exceed the owner's encrypted limits even
-though it never learns them. ACL grants in FHEVM are irreversible; the UI warns
-before granting auditor access.
+knows the requested cap and weights it submitted (weights are the agent's
+operating preferences under the owner's mandate, not a secret from the agent);
+the contract clamps the cap to the mandate homomorphically, so the agent cannot
+exceed the owner's encrypted limits even though it never learns them. Scores
+are computed transiently inside `closeAndAward` and are never stored or granted
+to anyone. ACL grants in FHEVM are irreversible; the UI warns before granting
+auditor access. Auditor grant covers cap + weights, plus the winning price if
+granted after the winner is finalized (grant again after finalization to include it).
 
 ## What leaks (honest limits)
 - Participant addresses, timing, number of quotes, tender spec hash/metadata,
@@ -45,8 +50,17 @@ before granting auditor access.
   not reveal value.
 - **Griefing**: winner no-delivery → refund after deadline; owner silence after
   delivery → winner claims after dispute window.
-- **Overflow**: weights and rating are clamped homomorphically; price/cap are
-  bounded by escrow accounting in euint64 with headroom checks in tests.
+- **Overflow**: weights (≤100) and rating (≤100) are clamped homomorphically;
+  reputation stays ≤100 by EMA construction; score terms are bounded
+  (≤100·78 + 100·100 + 100·100) far below euint64 limits. Cap is clamped to
+  mandate remaining, which is derived from the amount the token actually
+  transferred, so settlement can never exceed escrowed funds.
+- **Degenerate windows**: tender creation enforces quote/delivery windows > 0,
+  dispute window ≥ 1 hour, and max delivery days in 1..3650, so a compromised
+  agent cannot bypass owner confirmation with a zero dispute window. Delivery
+  after the delivery deadline reverts.
+- **Reputation Sybil**: a vendor can abandon a bad reputation by using a fresh
+  address (starts at 50). Identity/staking is out of scope for the prototype.
 
 ## Out of scope (testnet prototype)
 Mainnet deployment, audited custody, legal enforceability of delivery,
