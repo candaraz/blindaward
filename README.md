@@ -59,7 +59,8 @@ With FHE, the contract itself is the neutral auctioneer.
    + 1-day grace and reclaim the reserved cap.
 6. **Selective disclosure** — Owner can grant an auditor ACL access to a tender's cap,
    weights and (once finalized) winning price. Grants are irreversible, with no
-   revoke; the demo UI has no grant function, so treat any grant as permanent.
+   revoke; the demo's Manage tab exposes the grant with an irreversibility
+   warning — treat any grant as permanent and double-check the address.
 
 Reputation starts at an encrypted 50 for new vendors and is only decryptable by the
 vendor itself. Losing quotes are decryptable by nobody except their own vendor —
@@ -105,7 +106,7 @@ testnet prototype, mock tokens, unaudited, not for mainnet funds.
 ```
 contracts/BlindAward.sol          FHE award engine (ZamaBscConfig, chain 97 + local)
 contracts/MockConfidentialToken.sol  local-test ERC-7984 stand-in (never testnet evidence)
-test/BlindAward.ts                21 FHE tests on the local Hardhat FHEVM mock
+test/BlindAward.ts                23 FHE tests on the local Hardhat FHEVM mock
 scripts/deploy.mjs                deploy to BSC testnet (official cUSDCMock)
 scripts/e2e-testnet.mjs           full multi-wallet testnet proof (3-quote + 8-quote), records tx + HCU evidence
 deployment.json / e2e-evidence.json   v2 deployment + E2E evidence
